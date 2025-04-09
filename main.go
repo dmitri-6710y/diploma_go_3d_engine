@@ -5,6 +5,7 @@ import (
 	"image"
 	"image/draw"
 	"image/png"
+	"math"
 	"os"
 	"runtime"
 	"unsafe"
@@ -267,22 +268,19 @@ func main() {
 		ourShader.SetInt("texture2", 1)
 
 		// model := mathgl.Ident4()
-		view := mathgl.Ident4()
-		// model = model.Mul4(mathgl.HomogRotate3DX(float32(glfw.GetTime()) * mathgl.DegToRad(50.0)))
-		// model = model.Mul4(mathgl.HomogRotate3DY(float32(glfw.GetTime()) * mathgl.DegToRad(25.0)))
-		view = view.Mul4(mathgl.Translate3D(0, 0, -3))
+		// view := mathgl.Ident4()
+		radius := 10.0
+		camX := float32(math.Sin(glfw.GetTime()) * radius)
+		camZ := float32(math.Cos(glfw.GetTime()) * radius)
+		view := mathgl.LookAt(camX, 0.0, camZ, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0)
+		ourShader.SetMat4("view", view)
+
 		projection := mathgl.Perspective(
 			mathgl.DegToRad(45.0),
 			800.0/600.0,
 			0.1,
 			100.0,
 		)
-
-		// transformLoc := gl.GetUniformLocation(ourShader.ID, gl.Str("transform\x00"))
-		// modelLoc := gl.GetUniformLocation(ourShader.ID, gl.Str("model\x00"))
-		// viewLoc := gl.GetUniformLocation(ourShader.ID, gl.Str("view\x00"))
-		// gl.UniformMatrix4fv(modelLoc, 1, false, &model[0])
-		// gl.UniformMatrix4fv(viewLoc, 1, false, &view[0])
 
 		ourShader.SetMat4("projection", projection)
 		ourShader.SetMat4("view", view)
