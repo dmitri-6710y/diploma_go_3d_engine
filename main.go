@@ -19,6 +19,23 @@ var success int32
 var cInfoLog uint8
 var infoLog string
 
+const SCR_WIDTH uint = 800
+const SCR_HEIGHT uint = 600
+
+var cameraPos mathgl.Vec3 = mathgl.Vec3{0.0, 0.0, 3.0}
+var cameraFront mathgl.Vec3 = mathgl.Vec3{0.0, 0.0, -1.0}
+var cameraUp mathgl.Vec3 = mathgl.Vec3{0.0, 1.0, 0.0}
+
+var deltaTime float32 = 0.0
+var lastFrame float32 = 0.0
+
+var firstMouse bool = true
+var yaw float32 = -90.0
+var pitch float32 = 0.0
+var lastX float32 = float32(SCR_WIDTH) / 2.0
+var lastY float32 = float32(SCR_HEIGHT) / 2.0
+var fov float32 = 45.0
+
 func init() {
 	// See documentation for functions that are only allowed to be called from the main thread.
 	runtime.LockOSThread()
@@ -34,7 +51,7 @@ func main() {
 	glfw.WindowHint(glfw.Hint(glfw.OpenGLProfile), glfw.OpenGLCoreProfile)
 
 	window, err := glfw.CreateWindow(
-		800, 600, "raylib [core] example - basic window", nil, nil,
+		int(SCR_WIDTH), int(SCR_HEIGHT), "OPENGL RENDERER", nil, nil,
 	)
 	if err != nil {
 		panic(err)
@@ -45,9 +62,12 @@ func main() {
 	window.MakeContextCurrent()
 
 	gl.Init()
-	gl.Viewport(0, 0, 800, 600)
+	gl.Viewport(0, 0, int32(SCR_WIDTH), int32(SCR_HEIGHT))
 
 	window.SetFramebufferSizeCallback(framebuffer_size_callback)
+
+	window.SetCursorPosCallback(mouse_callback)
+	window.SetScrollCallback(scroll_callback)
 
 	gl.Enable(gl.DEPTH_TEST)
 
@@ -247,6 +267,11 @@ func main() {
 	// gl.PolygonMode(gl.FRONT_AND_BACK, gl.LINE)
 
 	for !window.ShouldClose() {
+
+		currentFrame := float32(glfw.GetTime())
+		deltaTime = currentFrame - lastFrame
+		lastFrame = currentFrame
+
 		processInput(window)
 
 		// RENDER
@@ -269,15 +294,16 @@ func main() {
 
 		// model := mathgl.Ident4()
 		// view := mathgl.Ident4()
-		radius := 10.0
-		camX := float32(math.Sin(glfw.GetTime()) * radius)
-		camZ := float32(math.Cos(glfw.GetTime()) * radius)
-		view := mathgl.LookAt(camX, 0.0, camZ, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0)
+		view := mathgl.LookAt(
+			cameraPos.X(), cameraPos.Y(), cameraPos.Z(),
+			cameraPos.X()+cameraFront.X(), cameraPos.Y()+cameraFront.Y(), cameraPos.Z()+cameraFront.Z(),
+			cameraUp.X(), cameraUp.Y(), cameraUp.Z(),
+		)
 		ourShader.SetMat4("view", view)
 
 		projection := mathgl.Perspective(
-			mathgl.DegToRad(45.0),
-			800.0/600.0,
+			mathgl.DegToRad(fov),
+			float32(SCR_WIDTH)/float32(SCR_HEIGHT),
 			0.1,
 			100.0,
 		)
@@ -320,8 +346,71 @@ func framebuffer_size_callback(window *glfw.Window, width int, height int) {
 	gl.Viewport(0, 0, int32(width), int32(height))
 }
 
+func mouse_callback(window *glfw.Window, xposIn float64, yposIn float64) {
+	xpos := float32(xposIn)
+	ypos := float32(yposIn)
+
+	if firstMouse {
+		lastX = xpos
+		lastY = ypos
+		firstMouse = false
+	}
+
+	xoffset := xpos - lastX
+	yoffset := lastY - ypos
+	lastX = xpos
+	lastY = ypos
+
+	sensitivity := float32(0.1)
+	xoffset *= sensitivity
+	yoffset *= sensitivity
+
+	yaw += xoffset
+	pitch += yoffset
+
+	if pitch > 89.0 {
+		pitch = 89.0
+	}
+	if pitch < -89.0 {
+		pitch = -89.0
+	}
+
+	front := mathgl.Vec3{
+		float32(math.Cos(float64(mathgl.DegToRad(yaw))) * math.Cos(float64(mathgl.DegToRad(pitch)))),
+		float32(math.Sin(float64(mathgl.DegToRad(pitch)))),
+		float32(math.Sin(float64(mathgl.DegToRad(yaw))) * math.Cos(float64(mathgl.DegToRad(pitch)))),
+	}
+
+	cameraFront = front.Normalize()
+}
+
+func scroll_callback(window *glfw.Window, xoffset float64, yoffset float64) {
+	fov -= float32(yoffset)
+	if fov < 1.0 {
+		fov = 1.0
+	}
+	if fov >= 179.0 {
+		fov = 179.0
+	}
+}
+
 func processInput(window *glfw.Window) {
 	if window.GetKey(glfw.KeyEscape) == glfw.Press {
 		window.SetShouldClose(true)
+	}
+	cameraSpeed := 2.5 * deltaTime
+	if window.GetKey(glfw.KeyW) == glfw.Press {
+		cameraPos = cameraPos.Add(cameraFront.Mul(cameraSpeed))
+	}
+	if window.GetKey(glfw.KeyS) == glfw.Press {
+		cameraPos = cameraPos.Sub(cameraFront.Mul(cameraSpeed))
+	}
+	if window.GetKey(glfw.KeyA) == glfw.Press {
+		right := cameraFront.Cross(cameraUp).Normalize()
+		cameraPos = cameraPos.Sub(right.Mul(cameraSpeed))
+	}
+	if window.GetKey(glfw.KeyD) == glfw.Press {
+		right := cameraFront.Cross(cameraUp).Normalize()
+		cameraPos = cameraPos.Add(right.Mul(cameraSpeed))
 	}
 }
