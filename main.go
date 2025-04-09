@@ -66,6 +66,7 @@ func main() {
 
 	window.SetFramebufferSizeCallback(framebuffer_size_callback)
 
+	window.SetInputMode(glfw.CursorMode, glfw.CursorHidden)
 	window.SetCursorPosCallback(mouse_callback)
 	window.SetScrollCallback(scroll_callback)
 
@@ -347,27 +348,38 @@ func framebuffer_size_callback(window *glfw.Window, width int, height int) {
 }
 
 func mouse_callback(window *glfw.Window, xposIn float64, yposIn float64) {
+	centerX := float64(SCR_WIDTH) / 2
+	centerY := float64(SCR_HEIGHT) / 2
+	window.SetCursorPos(centerX, centerY)
+
 	xpos := float32(xposIn)
 	ypos := float32(yposIn)
 
 	if firstMouse {
-		lastX = xpos
-		lastY = ypos
+		// Инициализируем начальные значения центра
+		lastX = float32(centerX)
+		lastY = float32(centerY)
 		firstMouse = false
 	}
 
+	// Вычисляем смещение относительно предыдущего кадра
 	xoffset := xpos - lastX
-	yoffset := lastY - ypos
-	lastX = xpos
-	lastY = ypos
+	yoffset := lastY - ypos // Инвертируем Y, так как координаты экрана идут сверху вниз
 
+	// Обновляем последние позиции мыши на центр
+	lastX = float32(centerX)
+	lastY = float32(centerY)
+
+	// Применяем чувствительность
 	sensitivity := float32(0.1)
 	xoffset *= sensitivity
 	yoffset *= sensitivity
 
+	// Обновляем углы поворота камеры
 	yaw += xoffset
 	pitch += yoffset
 
+	// Ограничиваем угол наклона по вертикали
 	if pitch > 89.0 {
 		pitch = 89.0
 	}
