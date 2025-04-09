@@ -1,11 +1,17 @@
 package main
 
 import (
+	"fmt"
+	"image"
+	"image/draw"
+	"image/png"
+	"os"
 	"runtime"
 	"unsafe"
 
 	gl "github.com/go-gl/gl/v3.3-core/gl"
 	glfw "github.com/go-gl/glfw/v3.3/glfw"
+	mathgl "github.com/go-gl/mathgl/mgl32"
 )
 
 var success int32
@@ -51,16 +57,22 @@ func main() {
 	}
 
 	vertices := []float32{
-		// positions 	// colors
-		0.5, -0.5, 0.0, 1.0, 0.0, 0.0, // bottom right
-		-0.5, -0.5, 0.0, 0.0, 1.0, 0.0, // bottom left
-		0.0, 0.5, 0.0, 0.0, 0.0, 1.0, // top
+		// positions // colors // texture coords
+		0.5, 0.5, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, // top right
+		0.5, -0.5, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, // bottom right
+		-0.5, -0.5, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, // bottom left
+		-0.5, 0.5, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, // top left
+	}
+	indices := []int32{
+		0, 1, 3, // first triangle
+		1, 2, 3, // second triangle
 	}
 
-	var VBO, VAO uint32
+	var VBO, VAO, EBO uint32
 
 	gl.GenVertexArrays(1, &VAO)
 	gl.GenBuffers(1, &VBO)
+	gl.GenBuffers(1, &EBO)
 
 	gl.BindVertexArray(VAO)
 
@@ -72,10 +84,112 @@ func main() {
 		gl.STATIC_DRAW,
 	)
 
-	gl.VertexAttribPointer(0, 3, gl.FLOAT, false, 6*4, gl.PtrOffset(0)) // Stride 3*4 bytes
+	gl.BindBuffer(gl.ELEMENT_ARRAY_BUFFER, EBO)
+	gl.BufferData(
+		gl.ELEMENT_ARRAY_BUFFER,
+		len(indices)*4,
+		unsafe.Pointer(&indices[0]),
+		gl.STATIC_DRAW,
+	)
+
+	gl.VertexAttribPointer(0, 3, gl.FLOAT, false, 8*4, gl.PtrOffset(0))
 	gl.EnableVertexAttribArray(0)
-	gl.VertexAttribPointer(1, 3, gl.FLOAT, false, 6*4, gl.PtrOffset(3*4)) // Stride 3*4 bytes
+	gl.VertexAttribPointer(1, 3, gl.FLOAT, false, 8*4, gl.PtrOffset(3*4))
 	gl.EnableVertexAttribArray(1)
+	gl.VertexAttribPointer(2, 2, gl.FLOAT, false, 8*4, gl.PtrOffset(6*4))
+	gl.EnableVertexAttribArray(2)
+
+	// load and create a texture
+	// -------------------------
+	var texture1, texture2 uint32
+
+	//first
+	gl.GenTextures(1, &texture1)
+	gl.BindTexture(gl.TEXTURE_2D, texture1) // all upcoming GL_TEXTURE_2D operations now have effect on this texture object
+	// set the texture wrapping parameters
+	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT) // set texture wrapping to GL_REPEAT (default wrapping method)
+	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT)
+	// set texture filtering parameters
+	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
+	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
+
+	//loading image
+	file, err := os.Open("container.png")
+	if err != nil {
+		panic(err)
+	}
+	defer file.Close() // Ensure the file is closed after use
+
+	// Decode the PNG into an image.Image
+	data, err := png.Decode(file)
+	if err != nil {
+		panic(err)
+	}
+	bounds := data.Bounds()
+	rgba := image.NewRGBA(bounds)
+	draw.Draw(rgba, bounds, data, bounds.Min, draw.Src)
+	width := bounds.Dx()
+	height := bounds.Dy()
+	for y := 0; y < height/2; y++ {
+		topRow := rgba.Pix[y*rgba.Stride : y*rgba.Stride+width*4]
+		bottomRow := rgba.Pix[(height-1-y)*rgba.Stride : (height-1-y)*rgba.Stride+width*4]
+
+		// Swap top and bottom rows
+		for x := 0; x < width*4; x++ {
+			topRow[x], bottomRow[x] = bottomRow[x], topRow[x]
+		}
+	}
+
+	if data != nil {
+		gl.TexImage2D(gl.TEXTURE_2D, 0, gl.RGBA, int32(width), int32(height), 0, gl.RGBA, gl.UNSIGNED_BYTE, unsafe.Pointer(&rgba.Pix[0]))
+		gl.GenerateMipmap(gl.TEXTURE_2D)
+	} else {
+		fmt.Print("Failed to load texture")
+	}
+
+	//second
+	gl.GenTextures(1, &texture2)
+	gl.BindTexture(gl.TEXTURE_2D, texture2) // all upcoming GL_TEXTURE_2D operations now have effect on this texture object
+	// set the texture wrapping parameters
+	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT) // set texture wrapping to GL_REPEAT (default wrapping method)
+	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT)
+	// set texture filtering parameters
+	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
+	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
+
+	//loading image
+	file2, err := os.Open("dog.png")
+	if err != nil {
+		panic(err)
+	}
+	defer file2.Close() // Ensure the file is closed after use
+
+	// Decode the PNG into an image.Image
+	data2, err := png.Decode(file2)
+	if err != nil {
+		panic(err)
+	}
+	bounds2 := data2.Bounds()
+	rgba2 := image.NewRGBA(bounds2)
+	draw.Draw(rgba2, bounds2, data2, bounds2.Min, draw.Src)
+	width2 := bounds2.Dx()
+	height2 := bounds2.Dy()
+	for y := 0; y < height2/2; y++ {
+		topRow := rgba2.Pix[y*rgba2.Stride : y*rgba2.Stride+width2*4]
+		bottomRow := rgba2.Pix[(height2-1-y)*rgba2.Stride : (height2-1-y)*rgba2.Stride+width2*4]
+
+		// Swap top and bottom rows
+		for x := 0; x < width2*4; x++ {
+			topRow[x], bottomRow[x] = bottomRow[x], topRow[x]
+		}
+	}
+
+	if data2 != nil {
+		gl.TexImage2D(gl.TEXTURE_2D, 0, gl.RGBA, int32(width2), int32(height2), 0, gl.RGBA, gl.UNSIGNED_BYTE, unsafe.Pointer(&rgba2.Pix[0]))
+		gl.GenerateMipmap(gl.TEXTURE_2D)
+	} else {
+		fmt.Print("Failed to load texture")
+	}
 
 	//gl.PolygonMode(gl.FRONT_AND_BACK, gl.LINE)
 
@@ -88,9 +202,46 @@ func main() {
 		gl.ClearColor(0.2, 0.3, 0.3, 1.0)
 		gl.Clear(gl.COLOR_BUFFER_BIT)
 
+		gl.ActiveTexture(gl.TEXTURE0)
+		gl.BindTexture(gl.TEXTURE_2D, texture1)
+		gl.ActiveTexture(gl.TEXTURE1)
+		gl.BindTexture(gl.TEXTURE_2D, texture2)
+
+		// TRANSFORM
+		// ---------
+
+		transform := mathgl.Ident4()
+
+		//angle := mathgl.DegToRad(90.0)
+		rotation := mathgl.HomogRotate3DZ(float32(glfw.GetTime()))
+		transform = transform.Mul4(rotation)
+
+		scaleVec := mathgl.Vec3{0.4, 1, 1}
+		scale := mathgl.Scale3D(scaleVec[0], scaleVec[1], scaleVec[2])
+		transform = transform.Mul4(scale)
+
 		ourShader.Use()
+		ourShader.SetInt("texture1", 0)
+		ourShader.SetInt("texture2", 1)
+
+		model := mathgl.Ident4()
+		view := mathgl.Ident4()
+		projection := mathgl.Ident4()
+		model = model.Mul4(mathgl.HomogRotate3DX(mathgl.DegToRad(-55.0)))
+		view = view.Mul4(mathgl.Translate3D(0, 0, -3))
+		projection = projection.Mul4(mathgl.Perspective(
+			mathgl.DegToRad(45.0),
+			800.0/600.0,
+			0.1,
+			100.0,
+		))
+
+		// transformLoc := gl.GetUniformLocation(ourShader.ID, gl.Str("transform\x00"))
+		modelLoc := gl.GetUniformLocation(ourShader.ID, gl.Str("model\x00"))
+		gl.UniformMatrix4fv(modelLoc, 1, false, &model[0])
+
 		gl.BindVertexArray(VAO)
-		gl.DrawArrays(gl.TRIANGLES, 0, 3)
+		gl.DrawElements(gl.TRIANGLES, 6, gl.UNSIGNED_INT, gl.PtrOffset(0))
 
 		// GLFW
 		// ----
@@ -101,6 +252,7 @@ func main() {
 
 	gl.DeleteVertexArrays(1, &VAO)
 	gl.DeleteBuffers(1, &VBO)
+	gl.DeleteBuffers(1, &EBO)
 
 }
 
