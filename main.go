@@ -210,15 +210,15 @@ func main() {
 		// TRANSFORM
 		// ---------
 
-		transform := mathgl.Ident4()
+		// transform := mathgl.Ident4()
 
 		//angle := mathgl.DegToRad(90.0)
-		rotation := mathgl.HomogRotate3DZ(float32(glfw.GetTime()))
-		transform = transform.Mul4(rotation)
+		// rotation := mathgl.HomogRotate3DZ(float32(glfw.GetTime()))
+		// transform = transform.Mul4(rotation)
 
-		scaleVec := mathgl.Vec3{0.4, 1, 1}
-		scale := mathgl.Scale3D(scaleVec[0], scaleVec[1], scaleVec[2])
-		transform = transform.Mul4(scale)
+		// scaleVec := mathgl.Vec3{0.4, 1, 1}
+		// scale := mathgl.Scale3D(scaleVec[0], scaleVec[1], scaleVec[2])
+		// transform = transform.Mul4(scale)
 
 		ourShader.Use()
 		ourShader.SetInt("texture1", 0)
@@ -226,19 +226,21 @@ func main() {
 
 		model := mathgl.Ident4()
 		view := mathgl.Ident4()
-		projection := mathgl.Ident4()
-		model = model.Mul4(mathgl.HomogRotate3DX(mathgl.DegToRad(-55.0)))
+		model = model.Mul4(mathgl.HomogRotate3DX(mathgl.DegToRad(float32(glfw.GetTime()) * 50)))
 		view = view.Mul4(mathgl.Translate3D(0, 0, -3))
-		projection = projection.Mul4(mathgl.Perspective(
+		projection := mathgl.Perspective(
 			mathgl.DegToRad(45.0),
 			800.0/600.0,
 			0.1,
 			100.0,
-		))
+		)
 
 		// transformLoc := gl.GetUniformLocation(ourShader.ID, gl.Str("transform\x00"))
 		modelLoc := gl.GetUniformLocation(ourShader.ID, gl.Str("model\x00"))
+		viewLoc := gl.GetUniformLocation(ourShader.ID, gl.Str("view\x00"))
 		gl.UniformMatrix4fv(modelLoc, 1, false, &model[0])
+		gl.UniformMatrix4fv(viewLoc, 1, false, &view[0])
+		ourShader.SetMat4("projection", projection)
 
 		gl.BindVertexArray(VAO)
 		gl.DrawElements(gl.TRIANGLES, 6, gl.UNSIGNED_INT, gl.PtrOffset(0))
