@@ -80,190 +80,89 @@ func main() {
 		panic(err)
 	}
 
-	vertices := []float32{
-		-0.5, -0.5, -0.5, 0.0, 0.0,
-		0.5, -0.5, -0.5, 1.0, 0.0,
-		0.5, 0.5, -0.5, 1.0, 1.0,
-		0.5, 0.5, -0.5, 1.0, 1.0,
-		-0.5, 0.5, -0.5, 0.0, 1.0,
-		-0.5, -0.5, -0.5, 0.0, 0.0,
-
-		-0.5, -0.5, 0.5, 0.0, 0.0,
-		0.5, -0.5, 0.5, 1.0, 0.0,
-		0.5, 0.5, 0.5, 1.0, 1.0,
-		0.5, 0.5, 0.5, 1.0, 1.0,
-		-0.5, 0.5, 0.5, 0.0, 1.0,
-		-0.5, -0.5, 0.5, 0.0, 0.0,
-
-		-0.5, 0.5, 0.5, 1.0, 0.0,
-		-0.5, 0.5, -0.5, 1.0, 1.0,
-		-0.5, -0.5, -0.5, 0.0, 1.0,
-		-0.5, -0.5, -0.5, 0.0, 1.0,
-		-0.5, -0.5, 0.5, 0.0, 0.0,
-		-0.5, 0.5, 0.5, 1.0, 0.0,
-
-		0.5, 0.5, 0.5, 1.0, 0.0,
-		0.5, 0.5, -0.5, 1.0, 1.0,
-		0.5, -0.5, -0.5, 0.0, 1.0,
-		0.5, -0.5, -0.5, 0.0, 1.0,
-		0.5, -0.5, 0.5, 0.0, 0.0,
-		0.5, 0.5, 0.5, 1.0, 0.0,
-
-		-0.5, -0.5, -0.5, 0.0, 1.0,
-		0.5, -0.5, -0.5, 1.0, 1.0,
-		0.5, -0.5, 0.5, 1.0, 0.0,
-		0.5, -0.5, 0.5, 1.0, 0.0,
-		-0.5, -0.5, 0.5, 0.0, 0.0,
-		-0.5, -0.5, -0.5, 0.0, 1.0,
-
-		-0.5, 0.5, -0.5, 0.0, 1.0,
-		0.5, 0.5, -0.5, 1.0, 1.0,
-		0.5, 0.5, 0.5, 1.0, 0.0,
-		0.5, 0.5, 0.5, 1.0, 0.0,
-		-0.5, 0.5, 0.5, 0.0, 0.0,
-		-0.5, 0.5, -0.5, 0.0, 1.0,
+	modelVertices, modelIndices, err := LoadModel("model.obj")
+	if err != nil {
+		panic(err)
 	}
 
-	cubePositions := []mathgl.Vec3{
-		mathgl.Vec3{0.0, 0.0, 0.0},
-		mathgl.Vec3{2.0, 5.0, -15.0},
-		mathgl.Vec3{-1.5, -2.2, -2.5},
-		mathgl.Vec3{-3.8, -2.0, -12.3},
-		mathgl.Vec3{2.4, -0.4, -3.5},
-		mathgl.Vec3{-1.7, 3.0, -7.5},
-		mathgl.Vec3{1.3, -2.0, -2.5},
-		mathgl.Vec3{1.5, 2.0, -2.5},
-		mathgl.Vec3{1.5, 0.2, -1.5},
-		mathgl.Vec3{-1.3, 1.0, -1.5},
-	}
-	// indices := []int32{
-	// 	0, 1, 3, // first triangle
-	// 	1, 2, 3, // second triangle
-	// }
-
-	//var VBO, VAO, EBO uint32
-	var VBO, VAO uint32
+	var VBO, VAO, EBO uint32
 
 	gl.GenVertexArrays(1, &VAO)
 	gl.GenBuffers(1, &VBO)
-	// gl.GenBuffers(1, &EBO)
+	gl.GenBuffers(1, &EBO)
 
 	gl.BindVertexArray(VAO)
 
 	gl.BindBuffer(gl.ARRAY_BUFFER, VBO)
 	gl.BufferData(
 		gl.ARRAY_BUFFER,
-		len(vertices)*4,
-		unsafe.Pointer(&vertices[0]),
+		len(modelVertices)*4,
+		gl.Ptr(modelVertices),
 		gl.STATIC_DRAW,
 	)
 
-	// gl.BindBuffer(gl.ELEMENT_ARRAY_BUFFER, EBO)
-	// gl.BufferData(
-	// 	gl.ELEMENT_ARRAY_BUFFER,
-	// 	len(indices)*4,
-	// 	unsafe.Pointer(&indices[0]),
-	// 	gl.STATIC_DRAW,
-	// )
+	gl.BindBuffer(gl.ELEMENT_ARRAY_BUFFER, EBO)
+	gl.BufferData(
+		gl.ELEMENT_ARRAY_BUFFER,
+		len(modelIndices)*4,
+		unsafe.Pointer(&modelIndices[0]),
+		gl.STATIC_DRAW,
+	)
 
-	gl.VertexAttribPointer(0, 3, gl.FLOAT, false, 5*4, gl.PtrOffset(0))
+	stride := int32(3 * 4) // 3 позиции + 2 UV + 3 нормали
+	gl.VertexAttribPointer(0, 3, gl.FLOAT, false, stride, gl.PtrOffset(0))
 	gl.EnableVertexAttribArray(0)
-	gl.VertexAttribPointer(1, 2, gl.FLOAT, false, 5*4, gl.PtrOffset(3*4))
+	gl.VertexAttribPointer(1, 2, gl.FLOAT, false, stride, gl.PtrOffset(3*4))
 	gl.EnableVertexAttribArray(1)
-	// gl.VertexAttribPointer(2, 2, gl.FLOAT, false, 8*4, gl.PtrOffset(6*4))
-	// gl.EnableVertexAttribArray(2)
 
 	// load and create a texture
 	// -------------------------
-	var texture1, texture2 uint32
+	var textureFloor, textureModel uint32
 
-	//first
-	gl.GenTextures(1, &texture1)
-	gl.BindTexture(gl.TEXTURE_2D, texture1) // all upcoming GL_TEXTURE_2D operations now have effect on this texture object
-	// set the texture wrapping parameters
-	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT) // set texture wrapping to GL_REPEAT (default wrapping method)
-	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT)
-	// set texture filtering parameters
-	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
-	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
+	textureFloor = createTexture("brick.png")
 
-	//loading image
-	file, err := os.Open("container.png")
-	if err != nil {
-		panic(err)
+	textureModel = createTexture("marble.png")
+
+	floorVertices := []float32{
+		// Пол
+		-5.0, -1.0, -5.0, 0.0, 0.0,
+		5.0, -1.0, -5.0, 10.0, 0.0,
+		5.0, -1.0, 5.0, 10.0, 10.0,
+		-5.0, -1.0, 5.0, 0.0, 10.0,
+
+		-5.0, -1.0, 5.0, 0.0, 0.0,
+		5.0, -1.0, 5.0, 10.0, 0.0,
+		5.0, 4.0, 5.0, 10.0, 5.0,
+		-5.0, 4.0, 5.0, 0.0, 5.0,
+
+		// Правая стена
+		5.0, -1.0, -5.0, 0.0, 0.0,
+		5.0, -1.0, 5.0, 10.0, 0.0,
+		5.0, 4.0, 5.0, 10.0, 5.0,
+		5.0, 4.0, -5.0, 0.0, 5.0,
 	}
-	defer file.Close() // Ensure the file is closed after use
-
-	// Decode the PNG into an image.Image
-	data, err := png.Decode(file)
-	if err != nil {
-		panic(err)
-	}
-	bounds := data.Bounds()
-	rgba := image.NewRGBA(bounds)
-	draw.Draw(rgba, bounds, data, bounds.Min, draw.Src)
-	width := bounds.Dx()
-	height := bounds.Dy()
-	for y := 0; y < height/2; y++ {
-		topRow := rgba.Pix[y*rgba.Stride : y*rgba.Stride+width*4]
-		bottomRow := rgba.Pix[(height-1-y)*rgba.Stride : (height-1-y)*rgba.Stride+width*4]
-
-		// Swap top and bottom rows
-		for x := 0; x < width*4; x++ {
-			topRow[x], bottomRow[x] = bottomRow[x], topRow[x]
-		}
+	floorIndices := []uint32{
+		0, 1, 2, 0, 2, 3, // Пол
+		4, 5, 6, 4, 6, 7, // Задняя стена
+		8, 9, 10, 8, 10, 11, // Правая стена
 	}
 
-	if data != nil {
-		gl.TexImage2D(gl.TEXTURE_2D, 0, gl.RGBA, int32(width), int32(height), 0, gl.RGBA, gl.UNSIGNED_BYTE, unsafe.Pointer(&rgba.Pix[0]))
-		gl.GenerateMipmap(gl.TEXTURE_2D)
-	} else {
-		fmt.Print("Failed to load texture")
-	}
+	var floorVAO, floorVBO, floorEBO uint32
+	gl.GenVertexArrays(1, &floorVAO)
+	gl.GenBuffers(1, &floorVBO)
+	gl.GenBuffers(1, &floorEBO)
 
-	//second
-	gl.GenTextures(1, &texture2)
-	gl.BindTexture(gl.TEXTURE_2D, texture2) // all upcoming GL_TEXTURE_2D operations now have effect on this texture object
-	// set the texture wrapping parameters
-	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT) // set texture wrapping to GL_REPEAT (default wrapping method)
-	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT)
-	// set texture filtering parameters
-	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
-	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
+	gl.BindVertexArray(floorVAO)
+	gl.BindBuffer(gl.ARRAY_BUFFER, floorVBO)
+	gl.BufferData(gl.ARRAY_BUFFER, len(floorVertices)*4, gl.Ptr(floorVertices), gl.STATIC_DRAW)
 
-	//loading image
-	file2, err := os.Open("dog.png")
-	if err != nil {
-		panic(err)
-	}
-	defer file2.Close() // Ensure the file is closed after use
+	gl.BindBuffer(gl.ELEMENT_ARRAY_BUFFER, floorEBO)
+	gl.BufferData(gl.ELEMENT_ARRAY_BUFFER, len(floorIndices)*4, gl.Ptr(floorIndices), gl.STATIC_DRAW)
 
-	// Decode the PNG into an image.Image
-	data2, err := png.Decode(file2)
-	if err != nil {
-		panic(err)
-	}
-	bounds2 := data2.Bounds()
-	rgba2 := image.NewRGBA(bounds2)
-	draw.Draw(rgba2, bounds2, data2, bounds2.Min, draw.Src)
-	width2 := bounds2.Dx()
-	height2 := bounds2.Dy()
-	for y := 0; y < height2/2; y++ {
-		topRow := rgba2.Pix[y*rgba2.Stride : y*rgba2.Stride+width2*4]
-		bottomRow := rgba2.Pix[(height2-1-y)*rgba2.Stride : (height2-1-y)*rgba2.Stride+width2*4]
-
-		// Swap top and bottom rows
-		for x := 0; x < width2*4; x++ {
-			topRow[x], bottomRow[x] = bottomRow[x], topRow[x]
-		}
-	}
-
-	if data2 != nil {
-		gl.TexImage2D(gl.TEXTURE_2D, 0, gl.RGBA, int32(width2), int32(height2), 0, gl.RGBA, gl.UNSIGNED_BYTE, unsafe.Pointer(&rgba2.Pix[0]))
-		gl.GenerateMipmap(gl.TEXTURE_2D)
-	} else {
-		fmt.Print("Failed to load texture")
-	}
+	gl.VertexAttribPointer(0, 3, gl.FLOAT, false, 5*4, nil)
+	gl.EnableVertexAttribArray(0)
+	gl.VertexAttribPointer(1, 2, gl.FLOAT, false, 5*4, gl.PtrOffset(3*4))
+	gl.EnableVertexAttribArray(1)
 
 	// gl.PolygonMode(gl.FRONT_AND_BACK, gl.LINE)
 
@@ -281,20 +180,17 @@ func main() {
 		gl.ClearColor(0.2, 0.3, 0.3, 1.0)
 		gl.Clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
 
-		gl.ActiveTexture(gl.TEXTURE0)
-		gl.BindTexture(gl.TEXTURE_2D, texture1)
 		gl.ActiveTexture(gl.TEXTURE1)
-		gl.BindTexture(gl.TEXTURE_2D, texture2)
+		gl.BindTexture(gl.TEXTURE_2D, textureModel)
 
 		// TRANSFORM
 		// ---------
 
 		ourShader.Use()
-		ourShader.SetInt("texture1", 0)
-		ourShader.SetInt("texture2", 1)
+		gl.ActiveTexture(gl.TEXTURE0)
+		gl.BindTexture(gl.TEXTURE_2D, textureFloor)
+		ourShader.SetInt("texture_diffuse", 0)
 
-		// model := mathgl.Ident4()
-		// view := mathgl.Ident4()
 		view := mathgl.LookAt(
 			cameraPos.X(), cameraPos.Y(), cameraPos.Z(),
 			cameraPos.X()+cameraFront.X(), cameraPos.Y()+cameraFront.Y(), cameraPos.Z()+cameraFront.Z(),
@@ -312,23 +208,25 @@ func main() {
 		ourShader.SetMat4("projection", projection)
 		ourShader.SetMat4("view", view)
 
+		gl.BindVertexArray(floorVAO)
+		model := mathgl.Ident4()
+		ourShader.SetMat4("model", model)
+		gl.DrawElements(gl.TRIANGLES, int32(len(floorIndices)), gl.UNSIGNED_INT, nil)
+
+		gl.ActiveTexture(gl.TEXTURE0)
+		gl.BindTexture(gl.TEXTURE_2D, textureModel)
+		ourShader.SetInt("texture_diffuse", 0)
+
 		gl.BindVertexArray(VAO)
+		modelModel := mathgl.Ident4()
+		ourShader.SetMat4("model", modelModel)
 
-		for i := 0; i < 10; i++ {
-			// calculate the model matrix for each object and pass it to shader before drawing
-			model := mathgl.Ident4()
-			translation := mathgl.Vec3{cubePositions[i].X(), cubePositions[i].Y(), cubePositions[i].Z()}
-			model = model.Mul4(mathgl.Translate3D(translation.X(), translation.Y(), translation.Z()))
-			angle := float32(20.0*i + 20)
-			model = model.Mul4(mathgl.HomogRotate3DX(mathgl.DegToRad(float32(glfw.GetTime()) * angle)))
-			model = model.Mul4(mathgl.HomogRotate3DY(mathgl.DegToRad(float32(glfw.GetTime()) * angle * 0.3)))
-			model = model.Mul4(mathgl.HomogRotate3DZ(mathgl.DegToRad(float32(glfw.GetTime()) * angle * 0.5)))
-			ourShader.SetMat4("model", model)
+		modelModel = mathgl.Ident4().
+			Mul4(mathgl.Translate3D(0.0, 0.0, 0.0)).
+			Mul4(mathgl.HomogRotate3D(mathgl.DegToRad(float32(glfw.GetTime()*100)), mathgl.Vec3{0, 1, 0}))
+		ourShader.SetMat4("model", modelModel)
+		gl.DrawElements(gl.TRIANGLES, int32(len(modelIndices)), gl.UNSIGNED_INT, nil)
 
-			gl.DrawArrays(gl.TRIANGLES, 0, 36)
-		}
-
-		// gl.DrawElements(gl.TRIANGLES, 6, gl.UNSIGNED_INT, gl.PtrOffset(0))
 		// GLFW
 		// ----
 
@@ -338,7 +236,7 @@ func main() {
 
 	gl.DeleteVertexArrays(1, &VAO)
 	gl.DeleteBuffers(1, &VBO)
-	// gl.DeleteBuffers(1, &EBO)
+	gl.DeleteBuffers(1, &EBO)
 
 }
 
@@ -424,5 +322,68 @@ func processInput(window *glfw.Window) {
 	if window.GetKey(glfw.KeyD) == glfw.Press {
 		right := cameraFront.Cross(cameraUp).Normalize()
 		cameraPos = cameraPos.Add(right.Mul(cameraSpeed))
+	}
+}
+
+func createTexture(imagePath string) uint32 {
+	var textureID uint32
+	gl.GenTextures(1, &textureID)
+	gl.BindTexture(gl.TEXTURE_2D, textureID)
+
+	// Set texture parameters
+	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT)
+	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT)
+	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
+	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
+
+	// Load image file
+	file, err := os.Open(imagePath)
+	if err != nil {
+		panic(fmt.Sprintf("Failed to open texture file %s: %v", imagePath, err))
+	}
+	defer file.Close()
+
+	// Decode PNG image
+	img, err := png.Decode(file)
+	if err != nil {
+		panic(fmt.Sprintf("Failed to decode PNG for %s: %v", imagePath, err))
+	}
+
+	// Convert to RGBA and flip vertically
+	bounds := img.Bounds()
+	rgba := image.NewRGBA(bounds)
+	draw.Draw(rgba, bounds, img, bounds.Min, draw.Src)
+	flipImageVertical(rgba)
+
+	// Upload texture data
+	gl.TexImage2D(
+		gl.TEXTURE_2D,
+		0,
+		gl.RGBA,
+		int32(bounds.Dx()),
+		int32(bounds.Dy()),
+		0,
+		gl.RGBA,
+		gl.UNSIGNED_BYTE,
+		unsafe.Pointer(&rgba.Pix[0]),
+	)
+	gl.GenerateMipmap(gl.TEXTURE_2D)
+
+	return textureID
+}
+
+// Вспомогательная функция для вертикального переворота изображения
+func flipImageVertical(img *image.RGBA) {
+	width := img.Bounds().Dx()
+	height := img.Bounds().Dy()
+	stride := img.Stride
+
+	for y := 0; y < height/2; y++ {
+		topRow := img.Pix[y*stride : y*stride+width*4]
+		bottomRow := img.Pix[(height-1-y)*stride : (height-1-y)*stride+width*4]
+
+		for x := 0; x < width*4; x++ {
+			topRow[x], bottomRow[x] = bottomRow[x], topRow[x]
+		}
 	}
 }
