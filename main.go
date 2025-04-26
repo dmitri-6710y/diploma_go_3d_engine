@@ -1,12 +1,7 @@
 package main
 
 import (
-	"fmt"
-	"image"
-	"image/draw"
-	"image/png"
 	"math"
-	"os"
 	"runtime"
 	"unsafe"
 
@@ -35,6 +30,7 @@ var pitch float32 = 0.0
 var lastX float32 = float32(SCR_WIDTH) / 2.0
 var lastY float32 = float32(SCR_HEIGHT) / 2.0
 var fov float32 = 45.0
+var lightPos = mathgl.Vec3{1.2, 1.0, 2.0}
 
 func init() {
 	// See documentation for functions that are only allowed to be called from the main thread.
@@ -75,197 +71,87 @@ func main() {
 	// SHADERS SETUP
 	// -------------
 
-	ourShader, err := NewShader("shader.vs", "shader.fs")
+	lightingShader, err := NewShader("colors.vs", "colors.fs")
+	if err != nil {
+		panic(err)
+	}
+
+	lightCubeShader, err := NewShader("light_cube.vs", "light_cube.fs")
 	if err != nil {
 		panic(err)
 	}
 
 	vertices := []float32{
-		-0.5, -0.5, -0.5, 0.0, 0.0,
-		0.5, -0.5, -0.5, 1.0, 0.0,
-		0.5, 0.5, -0.5, 1.0, 1.0,
-		0.5, 0.5, -0.5, 1.0, 1.0,
-		-0.5, 0.5, -0.5, 0.0, 1.0,
-		-0.5, -0.5, -0.5, 0.0, 0.0,
+		-0.5, -0.5, -0.5,
+		0.5, -0.5, -0.5,
+		0.5, 0.5, -0.5,
+		0.5, 0.5, -0.5,
+		-0.5, 0.5, -0.5,
+		-0.5, -0.5, -0.5,
 
-		-0.5, -0.5, 0.5, 0.0, 0.0,
-		0.5, -0.5, 0.5, 1.0, 0.0,
-		0.5, 0.5, 0.5, 1.0, 1.0,
-		0.5, 0.5, 0.5, 1.0, 1.0,
-		-0.5, 0.5, 0.5, 0.0, 1.0,
-		-0.5, -0.5, 0.5, 0.0, 0.0,
+		-0.5, -0.5, 0.5,
+		0.5, -0.5, 0.5,
+		0.5, 0.5, 0.5,
+		0.5, 0.5, 0.5,
+		-0.5, 0.5, 0.5,
+		-0.5, -0.5, 0.5,
 
-		-0.5, 0.5, 0.5, 1.0, 0.0,
-		-0.5, 0.5, -0.5, 1.0, 1.0,
-		-0.5, -0.5, -0.5, 0.0, 1.0,
-		-0.5, -0.5, -0.5, 0.0, 1.0,
-		-0.5, -0.5, 0.5, 0.0, 0.0,
-		-0.5, 0.5, 0.5, 1.0, 0.0,
+		-0.5, 0.5, 0.5,
+		-0.5, 0.5, -0.5,
+		-0.5, -0.5, -0.5,
+		-0.5, -0.5, -0.5,
+		-0.5, -0.5, 0.5,
+		-0.5, 0.5, 0.5,
 
-		0.5, 0.5, 0.5, 1.0, 0.0,
-		0.5, 0.5, -0.5, 1.0, 1.0,
-		0.5, -0.5, -0.5, 0.0, 1.0,
-		0.5, -0.5, -0.5, 0.0, 1.0,
-		0.5, -0.5, 0.5, 0.0, 0.0,
-		0.5, 0.5, 0.5, 1.0, 0.0,
+		0.5, 0.5, 0.5,
+		0.5, 0.5, -0.5,
+		0.5, -0.5, -0.5,
+		0.5, -0.5, -0.5,
+		0.5, -0.5, 0.5,
+		0.5, 0.5, 0.5,
 
-		-0.5, -0.5, -0.5, 0.0, 1.0,
-		0.5, -0.5, -0.5, 1.0, 1.0,
-		0.5, -0.5, 0.5, 1.0, 0.0,
-		0.5, -0.5, 0.5, 1.0, 0.0,
-		-0.5, -0.5, 0.5, 0.0, 0.0,
-		-0.5, -0.5, -0.5, 0.0, 1.0,
+		-0.5, -0.5, -0.5,
+		0.5, -0.5, -0.5,
+		0.5, -0.5, 0.5,
+		0.5, -0.5, 0.5,
+		-0.5, -0.5, 0.5,
+		-0.5, -0.5, -0.5,
 
-		-0.5, 0.5, -0.5, 0.0, 1.0,
-		0.5, 0.5, -0.5, 1.0, 1.0,
-		0.5, 0.5, 0.5, 1.0, 0.0,
-		0.5, 0.5, 0.5, 1.0, 0.0,
-		-0.5, 0.5, 0.5, 0.0, 0.0,
-		-0.5, 0.5, -0.5, 0.0, 1.0,
+		-0.5, 0.5, -0.5,
+		0.5, 0.5, -0.5,
+		0.5, 0.5, 0.5,
+		0.5, 0.5, 0.5,
+		-0.5, 0.5, 0.5,
+		-0.5, 0.5, -0.5,
 	}
 
-	cubePositions := []mathgl.Vec3{
-		mathgl.Vec3{0.0, 0.0, 0.0},
-		mathgl.Vec3{2.0, 5.0, -15.0},
-		mathgl.Vec3{-1.5, -2.2, -2.5},
-		mathgl.Vec3{-3.8, -2.0, -12.3},
-		mathgl.Vec3{2.4, -0.4, -3.5},
-		mathgl.Vec3{-1.7, 3.0, -7.5},
-		mathgl.Vec3{1.3, -2.0, -2.5},
-		mathgl.Vec3{1.5, 2.0, -2.5},
-		mathgl.Vec3{1.5, 0.2, -1.5},
-		mathgl.Vec3{-1.3, 1.0, -1.5},
-	}
-	// indices := []int32{
-	// 	0, 1, 3, // first triangle
-	// 	1, 2, 3, // second triangle
-	// }
+	var VBO, lightCubeVAO, cubeVAO uint32
 
-	//var VBO, VAO, EBO uint32
-	var VBO, VAO uint32
-
-	gl.GenVertexArrays(1, &VAO)
+	// Создание VAO и VBO для куба
+	gl.GenVertexArrays(1, &cubeVAO)
 	gl.GenBuffers(1, &VBO)
-	// gl.GenBuffers(1, &EBO)
 
-	gl.BindVertexArray(VAO)
+	// Привязка VAO куба
+	gl.BindVertexArray(cubeVAO)
 
+	// Привязка и заполнение VBO
 	gl.BindBuffer(gl.ARRAY_BUFFER, VBO)
-	gl.BufferData(
-		gl.ARRAY_BUFFER,
-		len(vertices)*4,
-		unsafe.Pointer(&vertices[0]),
-		gl.STATIC_DRAW,
-	)
+	gl.BufferData(gl.ARRAY_BUFFER, len(vertices)*4, unsafe.Pointer(&vertices[0]), gl.STATIC_DRAW)
 
-	// gl.BindBuffer(gl.ELEMENT_ARRAY_BUFFER, EBO)
-	// gl.BufferData(
-	// 	gl.ELEMENT_ARRAY_BUFFER,
-	// 	len(indices)*4,
-	// 	unsafe.Pointer(&indices[0]),
-	// 	gl.STATIC_DRAW,
-	// )
-
-	gl.VertexAttribPointer(0, 3, gl.FLOAT, false, 5*4, gl.PtrOffset(0))
+	// Настройка атрибута вершин
+	gl.VertexAttribPointer(0, 3, gl.FLOAT, false, 3*4, gl.PtrOffset(0)) // Исправлено на 3*4
 	gl.EnableVertexAttribArray(0)
-	gl.VertexAttribPointer(1, 2, gl.FLOAT, false, 5*4, gl.PtrOffset(3*4))
-	gl.EnableVertexAttribArray(1)
-	// gl.VertexAttribPointer(2, 2, gl.FLOAT, false, 8*4, gl.PtrOffset(6*4))
-	// gl.EnableVertexAttribArray(2)
 
-	// load and create a texture
-	// -------------------------
-	var texture1, texture2 uint32
+	// Создание VAO для источника света
+	gl.GenVertexArrays(1, &lightCubeVAO)
+	gl.BindVertexArray(lightCubeVAO)
 
-	//first
-	gl.GenTextures(1, &texture1)
-	gl.BindTexture(gl.TEXTURE_2D, texture1) // all upcoming GL_TEXTURE_2D operations now have effect on this texture object
-	// set the texture wrapping parameters
-	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT) // set texture wrapping to GL_REPEAT (default wrapping method)
-	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT)
-	// set texture filtering parameters
-	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
-	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
+	// Привязка того же VBO
+	gl.BindBuffer(gl.ARRAY_BUFFER, VBO)
 
-	//loading image
-	file, err := os.Open("container.png")
-	if err != nil {
-		panic(err)
-	}
-	defer file.Close() // Ensure the file is closed after use
-
-	// Decode the PNG into an image.Image
-	data, err := png.Decode(file)
-	if err != nil {
-		panic(err)
-	}
-	bounds := data.Bounds()
-	rgba := image.NewRGBA(bounds)
-	draw.Draw(rgba, bounds, data, bounds.Min, draw.Src)
-	width := bounds.Dx()
-	height := bounds.Dy()
-	for y := 0; y < height/2; y++ {
-		topRow := rgba.Pix[y*rgba.Stride : y*rgba.Stride+width*4]
-		bottomRow := rgba.Pix[(height-1-y)*rgba.Stride : (height-1-y)*rgba.Stride+width*4]
-
-		// Swap top and bottom rows
-		for x := 0; x < width*4; x++ {
-			topRow[x], bottomRow[x] = bottomRow[x], topRow[x]
-		}
-	}
-
-	if data != nil {
-		gl.TexImage2D(gl.TEXTURE_2D, 0, gl.RGBA, int32(width), int32(height), 0, gl.RGBA, gl.UNSIGNED_BYTE, unsafe.Pointer(&rgba.Pix[0]))
-		gl.GenerateMipmap(gl.TEXTURE_2D)
-	} else {
-		fmt.Print("Failed to load texture")
-	}
-
-	//second
-	gl.GenTextures(1, &texture2)
-	gl.BindTexture(gl.TEXTURE_2D, texture2) // all upcoming GL_TEXTURE_2D operations now have effect on this texture object
-	// set the texture wrapping parameters
-	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT) // set texture wrapping to GL_REPEAT (default wrapping method)
-	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT)
-	// set texture filtering parameters
-	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
-	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
-
-	//loading image
-	file2, err := os.Open("dog.png")
-	if err != nil {
-		panic(err)
-	}
-	defer file2.Close() // Ensure the file is closed after use
-
-	// Decode the PNG into an image.Image
-	data2, err := png.Decode(file2)
-	if err != nil {
-		panic(err)
-	}
-	bounds2 := data2.Bounds()
-	rgba2 := image.NewRGBA(bounds2)
-	draw.Draw(rgba2, bounds2, data2, bounds2.Min, draw.Src)
-	width2 := bounds2.Dx()
-	height2 := bounds2.Dy()
-	for y := 0; y < height2/2; y++ {
-		topRow := rgba2.Pix[y*rgba2.Stride : y*rgba2.Stride+width2*4]
-		bottomRow := rgba2.Pix[(height2-1-y)*rgba2.Stride : (height2-1-y)*rgba2.Stride+width2*4]
-
-		// Swap top and bottom rows
-		for x := 0; x < width2*4; x++ {
-			topRow[x], bottomRow[x] = bottomRow[x], topRow[x]
-		}
-	}
-
-	if data2 != nil {
-		gl.TexImage2D(gl.TEXTURE_2D, 0, gl.RGBA, int32(width2), int32(height2), 0, gl.RGBA, gl.UNSIGNED_BYTE, unsafe.Pointer(&rgba2.Pix[0]))
-		gl.GenerateMipmap(gl.TEXTURE_2D)
-	} else {
-		fmt.Print("Failed to load texture")
-	}
-
-	// gl.PolygonMode(gl.FRONT_AND_BACK, gl.LINE)
+	// Настройка атрибута вершин для источника света
+	gl.VertexAttribPointer(0, 3, gl.FLOAT, false, 3*4, gl.PtrOffset(0)) // Исправлено на 3*4
+	gl.EnableVertexAttribArray(0)
 
 	for !window.ShouldClose() {
 
@@ -281,17 +167,12 @@ func main() {
 		gl.ClearColor(0.2, 0.3, 0.3, 1.0)
 		gl.Clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
 
-		gl.ActiveTexture(gl.TEXTURE0)
-		gl.BindTexture(gl.TEXTURE_2D, texture1)
-		gl.ActiveTexture(gl.TEXTURE1)
-		gl.BindTexture(gl.TEXTURE_2D, texture2)
-
 		// TRANSFORM
 		// ---------
 
-		ourShader.Use()
-		ourShader.SetInt("texture1", 0)
-		ourShader.SetInt("texture2", 1)
+		lightingShader.Use()
+		lightingShader.SetVec3("objectColor", mathgl.Vec3{1.0, 0.5, 0.31})
+		lightingShader.SetVec3("lightColor", mathgl.Vec3{1.0, 1.0, 1.0})
 
 		// model := mathgl.Ident4()
 		// view := mathgl.Ident4()
@@ -300,7 +181,6 @@ func main() {
 			cameraPos.X()+cameraFront.X(), cameraPos.Y()+cameraFront.Y(), cameraPos.Z()+cameraFront.Z(),
 			cameraUp.X(), cameraUp.Y(), cameraUp.Z(),
 		)
-		ourShader.SetMat4("view", view)
 
 		projection := mathgl.Perspective(
 			mathgl.DegToRad(fov),
@@ -309,24 +189,26 @@ func main() {
 			100.0,
 		)
 
-		ourShader.SetMat4("projection", projection)
-		ourShader.SetMat4("view", view)
+		lightingShader.SetMat4("projection", projection)
+		lightingShader.SetMat4("view", view)
 
-		gl.BindVertexArray(VAO)
+		model := mathgl.Ident4()
+		lightingShader.SetMat4("model", model)
 
-		for i := 0; i < 10; i++ {
-			// calculate the model matrix for each object and pass it to shader before drawing
-			model := mathgl.Ident4()
-			translation := mathgl.Vec3{cubePositions[i].X(), cubePositions[i].Y(), cubePositions[i].Z()}
-			model = model.Mul4(mathgl.Translate3D(translation.X(), translation.Y(), translation.Z()))
-			angle := float32(20.0*i + 20)
-			model = model.Mul4(mathgl.HomogRotate3DX(mathgl.DegToRad(float32(glfw.GetTime()) * angle)))
-			model = model.Mul4(mathgl.HomogRotate3DY(mathgl.DegToRad(float32(glfw.GetTime()) * angle * 0.3)))
-			model = model.Mul4(mathgl.HomogRotate3DZ(mathgl.DegToRad(float32(glfw.GetTime()) * angle * 0.5)))
-			ourShader.SetMat4("model", model)
+		gl.BindVertexArray(cubeVAO)
+		gl.DrawArrays(gl.TRIANGLES, 0, 36)
 
-			gl.DrawArrays(gl.TRIANGLES, 0, 36)
-		}
+		lightCubeShader.Use()
+		lightCubeShader.SetMat4("projection", projection)
+		lightCubeShader.SetMat4("view", view)
+		model = mathgl.Ident4()
+		translation := mathgl.Vec3{lightPos.X(), lightPos.Y(), lightPos.Z()}
+		model = model.Mul4(mathgl.Translate3D(translation.X(), translation.Y(), translation.Z()))
+		model = model.Mul4(mathgl.Scale3D(0.2, 0.2, 0.2))
+		lightCubeShader.SetMat4("model", model)
+
+		gl.BindVertexArray(lightCubeVAO)
+		gl.DrawArrays(gl.TRIANGLES, 0, 36)
 
 		// gl.DrawElements(gl.TRIANGLES, 6, gl.UNSIGNED_INT, gl.PtrOffset(0))
 		// GLFW
@@ -336,7 +218,8 @@ func main() {
 		glfw.GetCurrentContext().SwapBuffers()
 	}
 
-	gl.DeleteVertexArrays(1, &VAO)
+	gl.DeleteVertexArrays(1, &cubeVAO)
+	gl.DeleteVertexArrays(1, &lightCubeVAO)
 	gl.DeleteBuffers(1, &VBO)
 	// gl.DeleteBuffers(1, &EBO)
 
