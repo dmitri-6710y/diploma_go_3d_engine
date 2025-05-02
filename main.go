@@ -167,20 +167,18 @@ func main() {
 		// RENDER
 		// ------
 
-		gl.ClearColor(0.2, 0.3, 0.3, 1.0)
+		gl.ClearColor(0.1, 0.0, 0.0, 1.0)
 		gl.Clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
 
 		// TRANSFORM
 		// ---------
 
 		lightingShader.Use()
-		lightingShader.SetVec3("objectColor", mathgl.Vec3{1.0, 0.5, 0.31})
-		lightingShader.SetVec3("lightColor", mathgl.Vec3{1.0, 1.0, 1.0})
+		lightingShader.SetVec3("objectColor", mathgl.Vec3{0.85, 0.85, 0.85})
+		lightingShader.SetVec3("lightColor", mathgl.Vec3{1.0, 0.0, 0.0})
 		lightingShader.SetVec3("lightPos", lightPos)
 		lightingShader.SetVec3("viewPos", cameraPos)
 
-		// model := mathgl.Ident4()
-		// view := mathgl.Ident4()
 		view := mathgl.LookAt(
 			cameraPos.X(), cameraPos.Y(), cameraPos.Z(),
 			cameraPos.X()+cameraFront.X(), cameraPos.Y()+cameraFront.Y(), cameraPos.Z()+cameraFront.Z(),
@@ -207,8 +205,12 @@ func main() {
 		lightCubeShader.SetMat4("projection", projection)
 		lightCubeShader.SetMat4("view", view)
 		model = mathgl.Ident4()
-		translation := mathgl.Vec3{lightPos.X(), lightPos.Y(), lightPos.Z()}
-		model = model.Mul4(mathgl.Translate3D(translation.X(), translation.Y(), translation.Z()))
+		modifiedX := float32(math.Cos(float64(currentFrame)*2 + 30))
+		modifiedY := float32(math.Cos(float64(currentFrame)*2 + 30))
+		modifiedZ := float32(math.Cos(float64(currentFrame) * 2))
+		lightPos = mathgl.Vec3{modifiedX, modifiedY, modifiedZ}
+		//translation := mathgl.Vec3{lightPos.X(), lightPos.Y(), lightPos.Z()}
+		model = model.Mul4(mathgl.Translate3D(lightPos.X(), lightPos.Y(), lightPos.Z()))
 		model = model.Mul4(mathgl.Scale3D(0.2, 0.2, 0.2))
 		lightCubeShader.SetMat4("model", model)
 
