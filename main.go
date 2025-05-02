@@ -71,7 +71,7 @@ func main() {
 	// SHADERS SETUP
 	// -------------
 
-	lightingShader, err := NewShader("basic_lighting.vs", "basic_lighting.fs")
+	lightingShader, err := NewShader("lighting.vs", "lighting.fs")
 	if err != nil {
 		panic(err)
 	}
