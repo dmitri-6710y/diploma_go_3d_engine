@@ -177,6 +177,7 @@ func main() {
 		lightingShader.SetVec3("objectColor", mathgl.Vec3{1.0, 0.5, 0.31})
 		lightingShader.SetVec3("lightColor", mathgl.Vec3{1.0, 1.0, 1.0})
 		lightingShader.SetVec3("lightPos", lightPos)
+		lightingShader.SetVec3("viewPos", cameraPos)
 
 		// model := mathgl.Ident4()
 		// view := mathgl.Ident4()
