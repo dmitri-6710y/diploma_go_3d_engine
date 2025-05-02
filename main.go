@@ -161,6 +161,13 @@ func main() {
 		currentFrame := float32(glfw.GetTime())
 		deltaTime = currentFrame - lastFrame
 		lastFrame = currentFrame
+		lightColor := mathgl.Vec3{
+			float32(math.Sin(float64(currentFrame) * 2.0)),
+			float32(math.Sin(float64(currentFrame) * 0.7)),
+			float32(math.Sin(float64(currentFrame) * 1.3)),
+		}
+		diffuseColor := lightColor.Mul(0.5)
+		ambientColor := lightColor.Mul(0.2)
 
 		processInput(window)
 
@@ -174,9 +181,14 @@ func main() {
 		// ---------
 
 		lightingShader.Use()
-		lightingShader.SetVec3("objectColor", mathgl.Vec3{0.85, 0.85, 0.85})
-		lightingShader.SetVec3("lightColor", mathgl.Vec3{1.0, 0.0, 0.0})
-		lightingShader.SetVec3("lightPos", lightPos)
+		lightingShader.SetVec3("material.ambient", mathgl.Vec3{0.85, 0.85, 0.85})
+		lightingShader.SetVec3("material.diffuse", mathgl.Vec3{1.0, 0.5, 0.31})
+		lightingShader.SetVec3("material.specular", mathgl.Vec3{0.5, 0.5, 0.5})
+		lightingShader.SetFloat("material.shininess", 16.0)
+		lightingShader.SetVec3("light.ambient", ambientColor)
+		lightingShader.SetVec3("light.diffuse", diffuseColor)
+		lightingShader.SetVec3("light.specular", mathgl.Vec3{1.0, 0.0, 0.0})
+		lightingShader.SetVec3("light.position", lightPos)
 		lightingShader.SetVec3("viewPos", cameraPos)
 
 		view := mathgl.LookAt(
