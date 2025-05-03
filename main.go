@@ -81,10 +81,10 @@ func main() {
 		panic(err)
 	}
 
-	lightCubeShader, err := NewShader("light_cube.vs", "light_cube.fs")
-	if err != nil {
-		panic(err)
-	}
+	// lightCubeShader, err := NewShader("light_cube.vs", "light_cube.fs")
+	// if err != nil {
+	// 	panic(err)
+	// }
 
 	vertices := []float32{
 		-0.5, -0.5, -0.5, 0.0, 0.0, -1.0, 0.0, 0.0,
@@ -128,6 +128,19 @@ func main() {
 		0.5, 0.5, 0.5, 0.0, 1.0, 0.0, 1.0, 0.0,
 		-0.5, 0.5, 0.5, 0.0, 1.0, 0.0, 0.0, 0.0,
 		-0.5, 0.5, -0.5, 0.0, 1.0, 0.0, 0.0, 1.0,
+	}
+
+	cubePositions := []mathgl.Vec3{
+		{0.0, 0.0, 0.0},
+		{2.0, 5.0, -15.0},
+		{-1.5, -2.2, -2.5},
+		{-3.8, -2.0, -12.3},
+		{2.4, -0.4, -3.5},
+		{-1.7, 3.0, -7.5},
+		{1.3, -2.0, -2.5},
+		{1.5, 2.0, -2.5},
+		{1.5, 0.2, -1.5},
+		{-1.3, 1.0, -1.5},
 	}
 
 	var VBO, lightCubeVAO, cubeVAO uint32
@@ -179,11 +192,11 @@ func main() {
 		lightingShader.Use()
 		lightingShader.SetInt("material.diffuse", 0)
 		lightingShader.SetInt("material.specular", 1)
-		lightingShader.SetFloat("material.shininess", 16.0)
+		lightingShader.SetFloat("material.shininess", 32.0)
 		lightingShader.SetVec3("light.ambient", mathgl.Vec3{0.15, 0.1, 0.1})
 		lightingShader.SetVec3("light.diffuse", mathgl.Vec3{0.8, 0.6, 0.6})
 		lightingShader.SetVec3("light.specular", mathgl.Vec3{0.4, 0.4, 0.4})
-		lightingShader.SetVec3("light.position", lightPos)
+		lightingShader.SetVec3("light.direction", mathgl.Vec3{-0.2, -1.0, -0.3})
 		lightingShader.SetVec3("viewPos", cameraPos)
 
 		view := mathgl.LookAt(
@@ -202,32 +215,41 @@ func main() {
 		lightingShader.SetMat4("projection", projection)
 		lightingShader.SetMat4("view", view)
 
-		model := mathgl.Ident4()
-		lightingShader.SetMat4("model", model)
-
 		gl.ActiveTexture(gl.TEXTURE0)
 		gl.BindTexture(gl.TEXTURE_2D, diffuseMap)
 		gl.ActiveTexture(gl.TEXTURE1)
 		gl.BindTexture(gl.TEXTURE_2D, specularMap)
 
 		gl.BindVertexArray(cubeVAO)
-		gl.DrawArrays(gl.TRIANGLES, 0, 36)
 
-		lightCubeShader.Use()
-		lightCubeShader.SetMat4("projection", projection)
-		lightCubeShader.SetMat4("view", view)
-		model = mathgl.Ident4()
-		modifiedX := float32(math.Cos(float64(currentFrame)*2 + 30))
-		modifiedY := float32(math.Cos(float64(currentFrame)*2 + 30))
-		modifiedZ := float32(math.Cos(float64(currentFrame) * 2))
-		lightPos = mathgl.Vec3{modifiedX, modifiedY, modifiedZ}
-		//translation := mathgl.Vec3{lightPos.X(), lightPos.Y(), lightPos.Z()}
-		model = model.Mul4(mathgl.Translate3D(lightPos.X(), lightPos.Y(), lightPos.Z()))
-		model = model.Mul4(mathgl.Scale3D(0.2, 0.2, 0.2))
-		lightCubeShader.SetMat4("model", model)
+		for i := 0; i < 10; i++ {
+			model := mathgl.Ident4()
+			model = model.Mul4(mathgl.Translate3D(
+				cubePositions[i].X(),
+				cubePositions[i].Y(),
+				cubePositions[i].Z(),
+			))
+			angle := float32(20.0 * i)
+			model = model.Mul4(mathgl.HomogRotate3D(angle, mathgl.Vec3{1.0, 0.3, 0.5}))
+			lightingShader.SetMat4("model", model)
+			gl.DrawArrays(gl.TRIANGLES, 0, 36)
+		}
 
-		gl.BindVertexArray(lightCubeVAO)
-		gl.DrawArrays(gl.TRIANGLES, 0, 36)
+		// lightCubeShader.Use()
+		// lightCubeShader.SetMat4("projection", projection)
+		// lightCubeShader.SetMat4("view", view)
+		// model = mathgl.Ident4()
+		// modifiedX := float32(math.Cos(float64(currentFrame)*2 + 30))
+		// modifiedY := float32(math.Cos(float64(currentFrame)*2 + 30))
+		// modifiedZ := float32(math.Cos(float64(currentFrame) * 2))
+		// lightPos = mathgl.Vec3{modifiedX, modifiedY, modifiedZ}
+		// //translation := mathgl.Vec3{lightPos.X(), lightPos.Y(), lightPos.Z()}
+		// model = model.Mul4(mathgl.Translate3D(lightPos.X(), lightPos.Y(), lightPos.Z()))
+		// model = model.Mul4(mathgl.Scale3D(0.2, 0.2, 0.2))
+		// lightCubeShader.SetMat4("model", model)
+
+		// gl.BindVertexArray(lightCubeVAO)
+		// gl.DrawArrays(gl.TRIANGLES, 0, 36)
 
 		// gl.DrawElements(gl.TRIANGLES, 6, gl.UNSIGNED_INT, gl.PtrOffset(0))
 		// GLFW
