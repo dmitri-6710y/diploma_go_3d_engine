@@ -81,10 +81,10 @@ func main() {
 		panic(err)
 	}
 
-	// lightCubeShader, err := NewShader("light_cube.vs", "light_cube.fs")
-	// if err != nil {
-	// 	panic(err)
-	// }
+	lightCubeShader, err := NewShader("light_cube.vs", "light_cube.fs")
+	if err != nil {
+		panic(err)
+	}
 
 	vertices := []float32{
 		-0.5, -0.5, -0.5, 0.0, 0.0, -1.0, 0.0, 0.0,
@@ -196,7 +196,10 @@ func main() {
 		lightingShader.SetVec3("light.ambient", mathgl.Vec3{0.15, 0.1, 0.1})
 		lightingShader.SetVec3("light.diffuse", mathgl.Vec3{0.8, 0.6, 0.6})
 		lightingShader.SetVec3("light.specular", mathgl.Vec3{0.4, 0.4, 0.4})
-		lightingShader.SetVec3("light.direction", mathgl.Vec3{-0.2, -1.0, -0.3})
+		lightingShader.SetVec3("light.position", lightPos)
+		lightingShader.SetFloat("light.constant", 1.0)
+		lightingShader.SetFloat("light.linear", 0.09)
+		lightingShader.SetFloat("light.quadratic", 0.032)
 		lightingShader.SetVec3("viewPos", cameraPos)
 
 		view := mathgl.LookAt(
@@ -235,21 +238,21 @@ func main() {
 			gl.DrawArrays(gl.TRIANGLES, 0, 36)
 		}
 
-		// lightCubeShader.Use()
-		// lightCubeShader.SetMat4("projection", projection)
-		// lightCubeShader.SetMat4("view", view)
-		// model = mathgl.Ident4()
-		// modifiedX := float32(math.Cos(float64(currentFrame)*2 + 30))
-		// modifiedY := float32(math.Cos(float64(currentFrame)*2 + 30))
-		// modifiedZ := float32(math.Cos(float64(currentFrame) * 2))
-		// lightPos = mathgl.Vec3{modifiedX, modifiedY, modifiedZ}
-		// //translation := mathgl.Vec3{lightPos.X(), lightPos.Y(), lightPos.Z()}
-		// model = model.Mul4(mathgl.Translate3D(lightPos.X(), lightPos.Y(), lightPos.Z()))
-		// model = model.Mul4(mathgl.Scale3D(0.2, 0.2, 0.2))
-		// lightCubeShader.SetMat4("model", model)
+		lightCubeShader.Use()
+		lightCubeShader.SetMat4("projection", projection)
+		lightCubeShader.SetMat4("view", view)
+		model := mathgl.Ident4()
+		modifiedX := float32(math.Cos(float64(currentFrame)*2 + 30))
+		modifiedY := float32(math.Cos(float64(currentFrame)*2 + 30))
+		modifiedZ := float32(math.Cos(float64(currentFrame) * 2))
+		lightPos = mathgl.Vec3{modifiedX, modifiedY, modifiedZ}
+		//translation := mathgl.Vec3{lightPos.X(), lightPos.Y(), lightPos.Z()}
+		model = model.Mul4(mathgl.Translate3D(lightPos.X(), lightPos.Y(), lightPos.Z()))
+		model = model.Mul4(mathgl.Scale3D(0.2, 0.2, 0.2))
+		lightCubeShader.SetMat4("model", model)
 
-		// gl.BindVertexArray(lightCubeVAO)
-		// gl.DrawArrays(gl.TRIANGLES, 0, 36)
+		gl.BindVertexArray(lightCubeVAO)
+		gl.DrawArrays(gl.TRIANGLES, 0, 36)
 
 		// gl.DrawElements(gl.TRIANGLES, 6, gl.UNSIGNED_INT, gl.PtrOffset(0))
 		// GLFW
