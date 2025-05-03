@@ -1,7 +1,12 @@
 package main
 
 import (
+	"fmt"
+	"image"
+	"image/draw"
+	"image/png"
 	"math"
+	"os"
 	"runtime"
 	"unsafe"
 
@@ -82,92 +87,84 @@ func main() {
 	}
 
 	vertices := []float32{
-		-0.5, -0.5, -0.5, 0.0, 0.0, -1.0,
-		0.5, -0.5, -0.5, 0.0, 0.0, -1.0,
-		0.5, 0.5, -0.5, 0.0, 0.0, -1.0,
-		0.5, 0.5, -0.5, 0.0, 0.0, -1.0,
-		-0.5, 0.5, -0.5, 0.0, 0.0, -1.0,
-		-0.5, -0.5, -0.5, 0.0, 0.0, -1.0,
+		-0.5, -0.5, -0.5, 0.0, 0.0, -1.0, 0.0, 0.0,
+		0.5, -0.5, -0.5, 0.0, 0.0, -1.0, 1.0, 0.0,
+		0.5, 0.5, -0.5, 0.0, 0.0, -1.0, 1.0, 1.0,
+		0.5, 0.5, -0.5, 0.0, 0.0, -1.0, 1.0, 1.0,
+		-0.5, 0.5, -0.5, 0.0, 0.0, -1.0, 0.0, 1.0,
+		-0.5, -0.5, -0.5, 0.0, 0.0, -1.0, 0.0, 0.0,
 
-		-0.5, -0.5, 0.5, 0.0, 0.0, 1.0,
-		0.5, -0.5, 0.5, 0.0, 0.0, 1.0,
-		0.5, 0.5, 0.5, 0.0, 0.0, 1.0,
-		0.5, 0.5, 0.5, 0.0, 0.0, 1.0,
-		-0.5, 0.5, 0.5, 0.0, 0.0, 1.0,
-		-0.5, -0.5, 0.5, 0.0, 0.0, 1.0,
+		-0.5, -0.5, 0.5, 0.0, 0.0, 1.0, 0.0, 0.0,
+		0.5, -0.5, 0.5, 0.0, 0.0, 1.0, 1.0, 0.0,
+		0.5, 0.5, 0.5, 0.0, 0.0, 1.0, 1.0, 1.0,
+		0.5, 0.5, 0.5, 0.0, 0.0, 1.0, 1.0, 1.0,
+		-0.5, 0.5, 0.5, 0.0, 0.0, 1.0, 0.0, 1.0,
+		-0.5, -0.5, 0.5, 0.0, 0.0, 1.0, 0.0, 0.0,
 
-		-0.5, 0.5, 0.5, -1.0, 0.0, 0.0,
-		-0.5, 0.5, -0.5, -1.0, 0.0, 0.0,
-		-0.5, -0.5, -0.5, -1.0, 0.0, 0.0,
-		-0.5, -0.5, -0.5, -1.0, 0.0, 0.0,
-		-0.5, -0.5, 0.5, -1.0, 0.0, 0.0,
-		-0.5, 0.5, 0.5, -1.0, 0.0, 0.0,
+		-0.5, 0.5, 0.5, -1.0, 0.0, 0.0, 1.0, 0.0,
+		-0.5, 0.5, -0.5, -1.0, 0.0, 0.0, 1.0, 1.0,
+		-0.5, -0.5, -0.5, -1.0, 0.0, 0.0, 0.0, 1.0,
+		-0.5, -0.5, -0.5, -1.0, 0.0, 0.0, 0.0, 1.0,
+		-0.5, -0.5, 0.5, -1.0, 0.0, 0.0, 0.0, 0.0,
+		-0.5, 0.5, 0.5, -1.0, 0.0, 0.0, 1.0, 0.0,
 
-		0.5, 0.5, 0.5, 1.0, 0.0, 0.0,
-		0.5, 0.5, -0.5, 1.0, 0.0, 0.0,
-		0.5, -0.5, -0.5, 1.0, 0.0, 0.0,
-		0.5, -0.5, -0.5, 1.0, 0.0, 0.0,
-		0.5, -0.5, 0.5, 1.0, 0.0, 0.0,
-		0.5, 0.5, 0.5, 1.0, 0.0, 0.0,
+		0.5, 0.5, 0.5, 1.0, 0.0, 0.0, 1.0, 0.0,
+		0.5, 0.5, -0.5, 1.0, 0.0, 0.0, 1.0, 1.0,
+		0.5, -0.5, -0.5, 1.0, 0.0, 0.0, 0.0, 1.0,
+		0.5, -0.5, -0.5, 1.0, 0.0, 0.0, 0.0, 1.0,
+		0.5, -0.5, 0.5, 1.0, 0.0, 0.0, 0.0, 0.0,
+		0.5, 0.5, 0.5, 1.0, 0.0, 0.0, 1.0, 0.0,
 
-		-0.5, -0.5, -0.5, 0.0, -1.0, 0.0,
-		0.5, -0.5, -0.5, 0.0, -1.0, 0.0,
-		0.5, -0.5, 0.5, 0.0, -1.0, 0.0,
-		0.5, -0.5, 0.5, 0.0, -1.0, 0.0,
-		-0.5, -0.5, 0.5, 0.0, -1.0, 0.0,
-		-0.5, -0.5, -0.5, 0.0, -1.0, 0.0,
+		-0.5, -0.5, -0.5, 0.0, -1.0, 0.0, 0.0, 1.0,
+		0.5, -0.5, -0.5, 0.0, -1.0, 0.0, 1.0, 1.0,
+		0.5, -0.5, 0.5, 0.0, -1.0, 0.0, 1.0, 0.0,
+		0.5, -0.5, 0.5, 0.0, -1.0, 0.0, 1.0, 0.0,
+		-0.5, -0.5, 0.5, 0.0, -1.0, 0.0, 0.0, 0.0,
+		-0.5, -0.5, -0.5, 0.0, -1.0, 0.0, 0.0, 1.0,
 
-		-0.5, 0.5, -0.5, 0.0, 1.0, 0.0,
-		0.5, 0.5, -0.5, 0.0, 1.0, 0.0,
-		0.5, 0.5, 0.5, 0.0, 1.0, 0.0,
-		0.5, 0.5, 0.5, 0.0, 1.0, 0.0,
-		-0.5, 0.5, 0.5, 0.0, 1.0, 0.0,
-		-0.5, 0.5, -0.5, 0.0, 1.0, 0.0,
+		-0.5, 0.5, -0.5, 0.0, 1.0, 0.0, 0.0, 1.0,
+		0.5, 0.5, -0.5, 0.0, 1.0, 0.0, 1.0, 1.0,
+		0.5, 0.5, 0.5, 0.0, 1.0, 0.0, 1.0, 0.0,
+		0.5, 0.5, 0.5, 0.0, 1.0, 0.0, 1.0, 0.0,
+		-0.5, 0.5, 0.5, 0.0, 1.0, 0.0, 0.0, 0.0,
+		-0.5, 0.5, -0.5, 0.0, 1.0, 0.0, 0.0, 1.0,
 	}
 
 	var VBO, lightCubeVAO, cubeVAO uint32
 
-	// Создание VAO и VBO для куба
 	gl.GenVertexArrays(1, &cubeVAO)
 	gl.GenBuffers(1, &VBO)
 
-	// Привязка VAO куба
 	gl.BindVertexArray(cubeVAO)
 
-	// Привязка и заполнение VBO
 	gl.BindBuffer(gl.ARRAY_BUFFER, VBO)
 	gl.BufferData(gl.ARRAY_BUFFER, len(vertices)*4, unsafe.Pointer(&vertices[0]), gl.STATIC_DRAW)
 
-	// Настройка атрибута вершин
-	gl.VertexAttribPointer(0, 3, gl.FLOAT, false, 6*4, gl.PtrOffset(0))
+	gl.VertexAttribPointer(0, 3, gl.FLOAT, false, 8*4, gl.PtrOffset(0))
 	gl.EnableVertexAttribArray(0)
 
-	gl.VertexAttribPointer(1, 3, gl.FLOAT, false, 6*4, gl.PtrOffset(3*4))
+	gl.VertexAttribPointer(1, 3, gl.FLOAT, false, 8*4, gl.PtrOffset(3*4))
 	gl.EnableVertexAttribArray(1)
 
-	// Создание VAO для источника света
+	gl.VertexAttribPointer(2, 2, gl.FLOAT, false, 8*4, gl.PtrOffset(6*4))
+	gl.EnableVertexAttribArray(2)
+
 	gl.GenVertexArrays(1, &lightCubeVAO)
 	gl.BindVertexArray(lightCubeVAO)
 
-	// Привязка того же VBO
 	gl.BindBuffer(gl.ARRAY_BUFFER, VBO)
 
-	// Настройка атрибута вершин для источника света
-	gl.VertexAttribPointer(0, 3, gl.FLOAT, false, 6*4, gl.PtrOffset(0))
+	gl.VertexAttribPointer(0, 3, gl.FLOAT, false, 8*4, gl.PtrOffset(0))
 	gl.EnableVertexAttribArray(0)
+
+	diffuseMap := loadTexture("dog.png")
+	specularMap := loadTexture("container.png")
 
 	for !window.ShouldClose() {
 
 		currentFrame := float32(glfw.GetTime())
 		deltaTime = currentFrame - lastFrame
 		lastFrame = currentFrame
-		lightColor := mathgl.Vec3{
-			float32(math.Sin(float64(currentFrame) * 2.0)),
-			float32(math.Sin(float64(currentFrame) * 0.7)),
-			float32(math.Sin(float64(currentFrame) * 1.3)),
-		}
-		diffuseColor := lightColor.Mul(0.5)
-		ambientColor := lightColor.Mul(0.2)
 
 		processInput(window)
 
@@ -179,15 +176,13 @@ func main() {
 
 		// TRANSFORM
 		// ---------
-
 		lightingShader.Use()
-		lightingShader.SetVec3("material.ambient", mathgl.Vec3{0.85, 0.85, 0.85})
-		lightingShader.SetVec3("material.diffuse", mathgl.Vec3{1.0, 0.5, 0.31})
-		lightingShader.SetVec3("material.specular", mathgl.Vec3{0.5, 0.5, 0.5})
+		lightingShader.SetInt("material.diffuse", 0)
+		lightingShader.SetInt("material.specular", 1)
 		lightingShader.SetFloat("material.shininess", 16.0)
-		lightingShader.SetVec3("light.ambient", ambientColor)
-		lightingShader.SetVec3("light.diffuse", diffuseColor)
-		lightingShader.SetVec3("light.specular", mathgl.Vec3{1.0, 0.0, 0.0})
+		lightingShader.SetVec3("light.ambient", mathgl.Vec3{0.15, 0.1, 0.1})
+		lightingShader.SetVec3("light.diffuse", mathgl.Vec3{0.8, 0.6, 0.6})
+		lightingShader.SetVec3("light.specular", mathgl.Vec3{0.4, 0.4, 0.4})
 		lightingShader.SetVec3("light.position", lightPos)
 		lightingShader.SetVec3("viewPos", cameraPos)
 
@@ -209,6 +204,11 @@ func main() {
 
 		model := mathgl.Ident4()
 		lightingShader.SetMat4("model", model)
+
+		gl.ActiveTexture(gl.TEXTURE0)
+		gl.BindTexture(gl.TEXTURE_2D, diffuseMap)
+		gl.ActiveTexture(gl.TEXTURE1)
+		gl.BindTexture(gl.TEXTURE_2D, specularMap)
 
 		gl.BindVertexArray(cubeVAO)
 		gl.DrawArrays(gl.TRIANGLES, 0, 36)
@@ -327,4 +327,58 @@ func processInput(window *glfw.Window) {
 		right := cameraFront.Cross(cameraUp).Normalize()
 		cameraPos = cameraPos.Add(right.Mul(cameraSpeed))
 	}
+}
+
+func loadTexture(path string) uint32 {
+	var textureID uint32
+	gl.GenTextures(1, &textureID)
+
+	file, err := os.Open(path)
+	if err != nil {
+		panic(err)
+	}
+	defer file.Close()
+
+	data, err := png.Decode(file)
+	if err != nil {
+		panic(err)
+	}
+	bounds := data.Bounds()
+	rgba := image.NewRGBA(bounds)
+	draw.Draw(rgba, bounds, data, bounds.Min, draw.Src)
+	width := bounds.Dx()
+	height := bounds.Dy()
+	for y := 0; y < height/2; y++ {
+		topRow := rgba.Pix[y*rgba.Stride : y*rgba.Stride+width*4]
+		bottomRow := rgba.Pix[(height-1-y)*rgba.Stride : (height-1-y)*rgba.Stride+width*4]
+
+		for x := 0; x < width*4; x++ {
+			topRow[x], bottomRow[x] = bottomRow[x], topRow[x]
+		}
+	}
+
+	gl.BindTexture(gl.TEXTURE_2D, textureID)
+	if data != nil {
+		gl.TexImage2D(
+			gl.TEXTURE_2D,
+			0,
+			gl.RGBA,
+			int32(width),
+			int32(height),
+			0,
+			gl.RGBA,
+			gl.UNSIGNED_BYTE,
+			unsafe.Pointer(&rgba.Pix[0]),
+		)
+		gl.GenerateMipmap(gl.TEXTURE_2D)
+	} else {
+		fmt.Print("Failed to load texture")
+	}
+
+	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT)
+	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT)
+	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
+	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+
+	return textureID
 }
