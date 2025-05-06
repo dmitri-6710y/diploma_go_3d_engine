@@ -81,10 +81,10 @@ func main() {
 		panic(err)
 	}
 
-	// lightCubeShader, err := NewShader("light_cube.vs", "light_cube.fs")
-	// if err != nil {
-	// 	panic(err)
-	// }
+	lightCubeShader, err := NewShader("light_cube.vs", "light_cube.fs")
+	if err != nil {
+		panic(err)
+	}
 
 	vertices := []float32{
 		-0.5, -0.5, -0.5, 0.0, 0.0, -1.0, 0.0, 0.0,
@@ -143,6 +143,13 @@ func main() {
 		{-1.3, 1.0, -1.5},
 	}
 
+	pointLightPositions := []mathgl.Vec3{
+		{0.7, 0.2, 2.0},
+		{2.3, -3.3, -4.0},
+		{-4.0, 2.0, -12.0},
+		{0.0, 0.0, -3.0},
+	}
+
 	var VBO, lightCubeVAO, cubeVAO uint32
 
 	gl.GenVertexArrays(1, &cubeVAO)
@@ -193,20 +200,56 @@ func main() {
 		lightingShader.SetInt("material.diffuse", 0)
 		lightingShader.SetInt("material.specular", 1)
 		lightingShader.SetFloat("material.shininess", 32.0)
-		lightingShader.SetVec3("light.ambient", mathgl.Vec3{0.15, 0.1, 0.1})
-		lightingShader.SetVec3("light.diffuse", mathgl.Vec3{0.8, 0.6, 0.6})
-		lightingShader.SetVec3("light.specular", mathgl.Vec3{0.4, 0.4, 0.4})
-
-		lightingShader.SetVec3("light.position", cameraPos)
-		lightingShader.SetVec3("light.direction", cameraFront)
-		lightingShader.SetFloat("light.cutOff", float32(math.Cos(float64(mathgl.DegToRad(12.5)))))
-		lightingShader.SetFloat("light.outerCutOff", float32(math.Cos(float64(mathgl.DegToRad(17.5)))))
 		lightingShader.SetVec3("viewPos", cameraPos)
 
-		lightingShader.SetFloat("light.constant", 1.0)
-		lightingShader.SetFloat("light.linear", 0.09)
-		lightingShader.SetFloat("light.quadratic", 0.032)
-
+		// directional light
+		lightingShader.SetVec3("dirLight.direction", mathgl.Vec3{-0.2, -1.0, -0.3})
+		lightingShader.SetVec3("dirLight.ambient", mathgl.Vec3{0.05, 0.05, 0.05})
+		lightingShader.SetVec3("dirLight.diffuse", mathgl.Vec3{0.4, 0.4, 0.4})
+		lightingShader.SetVec3("dirLight.specular", mathgl.Vec3{0.5, 0.5, 0.5})
+		// point light 1
+		lightingShader.SetVec3("pointLights[0].position", pointLightPositions[0])
+		lightingShader.SetVec3("pointLights[0].ambient", mathgl.Vec3{0.05, 0.05, 0.05})
+		lightingShader.SetVec3("pointLights[0].diffuse", mathgl.Vec3{0.8, 0.8, 0.8})
+		lightingShader.SetVec3("pointLights[0].specular", mathgl.Vec3{1.0, 1.0, 1.0})
+		lightingShader.SetFloat("pointLights[0].constant", 1.0)
+		lightingShader.SetFloat("pointLights[0].linear", 0.09)
+		lightingShader.SetFloat("pointLights[0].quadratic", 0.032)
+		// point light 2
+		lightingShader.SetVec3("pointLights[1].position", pointLightPositions[1])
+		lightingShader.SetVec3("pointLights[1].ambient", mathgl.Vec3{0.05, 0.05, 0.05})
+		lightingShader.SetVec3("pointLights[1].diffuse", mathgl.Vec3{0.8, 0.8, 0.8})
+		lightingShader.SetVec3("pointLights[1].specular", mathgl.Vec3{1.0, 1.0, 1.0})
+		lightingShader.SetFloat("pointLights[1].constant", 1.0)
+		lightingShader.SetFloat("pointLights[1].linear", 0.09)
+		lightingShader.SetFloat("pointLights[1].quadratic", 0.032)
+		// point light 3
+		lightingShader.SetVec3("pointLights[2].position", pointLightPositions[2])
+		lightingShader.SetVec3("pointLights[2].ambient", mathgl.Vec3{0.05, 0.05, 0.05})
+		lightingShader.SetVec3("pointLights[2].diffuse", mathgl.Vec3{0.8, 0.8, 0.8})
+		lightingShader.SetVec3("pointLights[2].specular", mathgl.Vec3{1.0, 1.0, 1.0})
+		lightingShader.SetFloat("pointLights[2].constant", 1.0)
+		lightingShader.SetFloat("pointLights[2].linear", 0.09)
+		lightingShader.SetFloat("pointLights[2].quadratic", 0.032)
+		// point light 4
+		lightingShader.SetVec3("pointLights[3].position", pointLightPositions[3])
+		lightingShader.SetVec3("pointLights[3].ambient", mathgl.Vec3{0.05, 0.05, 0.05})
+		lightingShader.SetVec3("pointLights[3].diffuse", mathgl.Vec3{0.8, 0.8, 0.8})
+		lightingShader.SetVec3("pointLights[3].specular", mathgl.Vec3{1.0, 1.0, 1.0})
+		lightingShader.SetFloat("pointLights[3].constant", 1.0)
+		lightingShader.SetFloat("pointLights[3].linear", 0.09)
+		lightingShader.SetFloat("pointLights[3].quadratic", 0.032)
+		// spotLight
+		lightingShader.SetVec3("spotLight.position", cameraPos)
+		lightingShader.SetVec3("spotLight.direction", cameraFront)
+		lightingShader.SetVec3("spotLight.ambient", mathgl.Vec3{0.0, 0.0, 0.0})
+		lightingShader.SetVec3("spotLight.diffuse", mathgl.Vec3{1.0, 1.0, 1.0})
+		lightingShader.SetVec3("spotLight.specular", mathgl.Vec3{1.0, 1.0, 1.0})
+		lightingShader.SetFloat("spotLight.constant", 1.0)
+		lightingShader.SetFloat("spotLight.linear", 0.09)
+		lightingShader.SetFloat("spotLight.quadratic", 0.032)
+		lightingShader.SetFloat("spotLight.cutOff", float32(math.Cos(float64(mathgl.DegToRad(12.5)))))
+		lightingShader.SetFloat("spotLight.outerCutOff", float32(math.Cos(float64(mathgl.DegToRad(15)))))
 		view := mathgl.LookAt(
 			cameraPos.X(), cameraPos.Y(), cameraPos.Z(),
 			cameraPos.X()+cameraFront.X(), cameraPos.Y()+cameraFront.Y(), cameraPos.Z()+cameraFront.Z(),
@@ -243,18 +286,22 @@ func main() {
 			gl.DrawArrays(gl.TRIANGLES, 0, 36)
 		}
 
-		// lightCubeShader.Use()
-		// lightCubeShader.SetMat4("projection", projection)
-		// lightCubeShader.SetMat4("view", view)
-		// model := mathgl.Ident4()
-		// modifiedX := float32(math.Cos(float64(currentFrame)*2 + 30))
-		// modifiedY := float32(math.Cos(float64(currentFrame)*2 + 30))
-		// modifiedZ := float32(math.Cos(float64(currentFrame) * 2))
-		// lightPos = mathgl.Vec3{modifiedX, modifiedY, modifiedZ}
-		// //translation := mathgl.Vec3{lightPos.X(), lightPos.Y(), lightPos.Z()}
-		// model = model.Mul4(mathgl.Translate3D(lightPos.X(), lightPos.Y(), lightPos.Z()))
-		// model = model.Mul4(mathgl.Scale3D(0.2, 0.2, 0.2))
-		// lightCubeShader.SetMat4("model", model)
+		lightCubeShader.Use()
+		lightCubeShader.SetMat4("projection", projection)
+		lightCubeShader.SetMat4("view", view)
+
+		for i := 0; i < 4; i++ {
+			model := mathgl.Ident4()
+			//translation := mathgl.Vec3{lightPos.X(), lightPos.Y(), lightPos.Z()}
+			model = model.Mul4(mathgl.Translate3D(
+				pointLightPositions[i].X(),
+				pointLightPositions[i].Y(),
+				pointLightPositions[i].Z(),
+			))
+			model = model.Mul4(mathgl.Scale3D(0.2, 0.2, 0.2))
+			lightCubeShader.SetMat4("model", model)
+			gl.DrawArrays(gl.TRIANGLES, 0, 36)
+		}
 
 		gl.BindVertexArray(lightCubeVAO)
 		gl.DrawArrays(gl.TRIANGLES, 0, 36)
