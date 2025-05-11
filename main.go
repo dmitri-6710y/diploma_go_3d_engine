@@ -4,7 +4,9 @@ import (
 	"fmt"
 	"image"
 	"image/draw"
-	"image/png"
+	_ "image/gif"
+	_ "image/jpeg"
+	_ "image/png"
 	"math"
 	"os"
 	"runtime"
@@ -81,10 +83,10 @@ func main() {
 		panic(err)
 	}
 
-	lightCubeShader, err := NewShader("light_cube.vs", "light_cube.fs")
-	if err != nil {
-		panic(err)
-	}
+	// lightCubeShader, err := NewShader("light_cube.vs", "light_cube.fs")
+	// if err != nil {
+	// 	panic(err)
+	// }
 
 	vertices := []float32{
 		-0.5, -0.5, -0.5, 0.0, 0.0, -1.0, 0.0, 0.0,
@@ -130,25 +132,25 @@ func main() {
 		-0.5, 0.5, -0.5, 0.0, 1.0, 0.0, 0.0, 1.0,
 	}
 
-	cubePositions := []mathgl.Vec3{
-		{0.0, 0.0, 0.0},
-		{2.0, 5.0, -15.0},
-		{-1.5, -2.2, -2.5},
-		{-3.8, -2.0, -12.3},
-		{2.4, -0.4, -3.5},
-		{-1.7, 3.0, -7.5},
-		{1.3, -2.0, -2.5},
-		{1.5, 2.0, -2.5},
-		{1.5, 0.2, -1.5},
-		{-1.3, 1.0, -1.5},
-	}
+	// cubePositions := []mathgl.Vec3{
+	// 	{0.0, 0.0, 0.0},
+	// 	{2.0, 5.0, -15.0},
+	// 	{-1.5, -2.2, -2.5},
+	// 	{-3.8, -2.0, -12.3},
+	// 	{2.4, -0.4, -3.5},
+	// 	{-1.7, 3.0, -7.5},
+	// 	{1.3, -2.0, -2.5},
+	// 	{1.5, 2.0, -2.5},
+	// 	{1.5, 0.2, -1.5},
+	// 	{-1.3, 1.0, -1.5},
+	// }
 
-	pointLightPositions := []mathgl.Vec3{
-		{0.7, 0.2, 2.0},
-		{2.3, -3.3, -4.0},
-		{-4.0, 2.0, -12.0},
-		{0.0, 0.0, -3.0},
-	}
+	// pointLightPositions := []mathgl.Vec3{
+	// 	{0.7, 0.2, 2.0},
+	// 	{2.3, -3.3, -4.0},
+	// 	{-4.0, 2.0, -12.0},
+	// 	{0.0, 0.0, -3.0},
+	// }
 
 	var VBO, lightCubeVAO, cubeVAO uint32
 
@@ -169,16 +171,18 @@ func main() {
 	gl.VertexAttribPointer(2, 2, gl.FLOAT, false, 8*4, gl.PtrOffset(6*4))
 	gl.EnableVertexAttribArray(2)
 
-	gl.GenVertexArrays(1, &lightCubeVAO)
-	gl.BindVertexArray(lightCubeVAO)
+	// gl.GenVertexArrays(1, &lightCubeVAO)
+	// gl.BindVertexArray(lightCubeVAO)
 
 	gl.BindBuffer(gl.ARRAY_BUFFER, VBO)
 
 	gl.VertexAttribPointer(0, 3, gl.FLOAT, false, 8*4, gl.PtrOffset(0))
 	gl.EnableVertexAttribArray(0)
 
-	diffuseMap := loadTexture("dog.png")
-	specularMap := loadTexture("container.png")
+	// diffuseMap := loadTexture("dog.png")
+	// specularMap := loadTexture("container.png")
+
+	ourModel := NewModel("./backpack.obj")
 
 	for !window.ShouldClose() {
 
@@ -197,59 +201,60 @@ func main() {
 		// TRANSFORM
 		// ---------
 		lightingShader.Use()
-		lightingShader.SetInt("material.diffuse", 0)
-		lightingShader.SetInt("material.specular", 1)
-		lightingShader.SetFloat("material.shininess", 32.0)
-		lightingShader.SetVec3("viewPos", cameraPos)
+		// lightingShader.SetInt("material.diffuse", 0)
+		// lightingShader.SetInt("material.specular", 1)
+		// lightingShader.SetFloat("material.shininess", 32.0)
+		// lightingShader.SetVec3("viewPos", cameraPos)
+		// lightingShader.SetVec3("viewPos", cameraPos)
 
-		// directional light
-		lightingShader.SetVec3("dirLight.direction", mathgl.Vec3{-0.2, -1.0, -0.3})
-		lightingShader.SetVec3("dirLight.ambient", mathgl.Vec3{0.05, 0.05, 0.05})
-		lightingShader.SetVec3("dirLight.diffuse", mathgl.Vec3{0.4, 0.4, 0.4})
-		lightingShader.SetVec3("dirLight.specular", mathgl.Vec3{0.5, 0.5, 0.5})
-		// point light 1
-		lightingShader.SetVec3("pointLights[0].position", pointLightPositions[0])
-		lightingShader.SetVec3("pointLights[0].ambient", mathgl.Vec3{0.05, 0.05, 0.05})
-		lightingShader.SetVec3("pointLights[0].diffuse", mathgl.Vec3{0.8, 0.8, 0.8})
-		lightingShader.SetVec3("pointLights[0].specular", mathgl.Vec3{1.0, 1.0, 1.0})
-		lightingShader.SetFloat("pointLights[0].constant", 1.0)
-		lightingShader.SetFloat("pointLights[0].linear", 0.09)
-		lightingShader.SetFloat("pointLights[0].quadratic", 0.032)
-		// point light 2
-		lightingShader.SetVec3("pointLights[1].position", pointLightPositions[1])
-		lightingShader.SetVec3("pointLights[1].ambient", mathgl.Vec3{0.05, 0.05, 0.05})
-		lightingShader.SetVec3("pointLights[1].diffuse", mathgl.Vec3{0.8, 0.8, 0.8})
-		lightingShader.SetVec3("pointLights[1].specular", mathgl.Vec3{1.0, 1.0, 1.0})
-		lightingShader.SetFloat("pointLights[1].constant", 1.0)
-		lightingShader.SetFloat("pointLights[1].linear", 0.09)
-		lightingShader.SetFloat("pointLights[1].quadratic", 0.032)
-		// point light 3
-		lightingShader.SetVec3("pointLights[2].position", pointLightPositions[2])
-		lightingShader.SetVec3("pointLights[2].ambient", mathgl.Vec3{0.05, 0.05, 0.05})
-		lightingShader.SetVec3("pointLights[2].diffuse", mathgl.Vec3{0.8, 0.8, 0.8})
-		lightingShader.SetVec3("pointLights[2].specular", mathgl.Vec3{1.0, 1.0, 1.0})
-		lightingShader.SetFloat("pointLights[2].constant", 1.0)
-		lightingShader.SetFloat("pointLights[2].linear", 0.09)
-		lightingShader.SetFloat("pointLights[2].quadratic", 0.032)
-		// point light 4
-		lightingShader.SetVec3("pointLights[3].position", pointLightPositions[3])
-		lightingShader.SetVec3("pointLights[3].ambient", mathgl.Vec3{0.05, 0.05, 0.05})
-		lightingShader.SetVec3("pointLights[3].diffuse", mathgl.Vec3{0.8, 0.8, 0.8})
-		lightingShader.SetVec3("pointLights[3].specular", mathgl.Vec3{1.0, 1.0, 1.0})
-		lightingShader.SetFloat("pointLights[3].constant", 1.0)
-		lightingShader.SetFloat("pointLights[3].linear", 0.09)
-		lightingShader.SetFloat("pointLights[3].quadratic", 0.032)
-		// spotLight
-		lightingShader.SetVec3("spotLight.position", cameraPos)
-		lightingShader.SetVec3("spotLight.direction", cameraFront)
-		lightingShader.SetVec3("spotLight.ambient", mathgl.Vec3{0.0, 0.0, 0.0})
-		lightingShader.SetVec3("spotLight.diffuse", mathgl.Vec3{1.0, 1.0, 1.0})
-		lightingShader.SetVec3("spotLight.specular", mathgl.Vec3{1.0, 1.0, 1.0})
-		lightingShader.SetFloat("spotLight.constant", 1.0)
-		lightingShader.SetFloat("spotLight.linear", 0.09)
-		lightingShader.SetFloat("spotLight.quadratic", 0.032)
-		lightingShader.SetFloat("spotLight.cutOff", float32(math.Cos(float64(mathgl.DegToRad(12.5)))))
-		lightingShader.SetFloat("spotLight.outerCutOff", float32(math.Cos(float64(mathgl.DegToRad(15)))))
+		// // directional light
+		// lightingShader.SetVec3("dirLight.direction", mathgl.Vec3{-0.2, -1.0, -0.3})
+		// lightingShader.SetVec3("dirLight.ambient", mathgl.Vec3{0.05, 0.05, 0.05})
+		// lightingShader.SetVec3("dirLight.diffuse", mathgl.Vec3{0.4, 0.4, 0.4})
+		// lightingShader.SetVec3("dirLight.specular", mathgl.Vec3{0.5, 0.5, 0.5})
+		// // point light 1
+		// lightingShader.SetVec3("pointLights[0].position", pointLightPositions[0])
+		// lightingShader.SetVec3("pointLights[0].ambient", mathgl.Vec3{0.05, 0.05, 0.05})
+		// lightingShader.SetVec3("pointLights[0].diffuse", mathgl.Vec3{0.8, 0.8, 0.8})
+		// lightingShader.SetVec3("pointLights[0].specular", mathgl.Vec3{1.0, 1.0, 1.0})
+		// lightingShader.SetFloat("pointLights[0].constant", 1.0)
+		// lightingShader.SetFloat("pointLights[0].linear", 0.09)
+		// lightingShader.SetFloat("pointLights[0].quadratic", 0.032)
+		// // point light 2
+		// lightingShader.SetVec3("pointLights[1].position", pointLightPositions[1])
+		// lightingShader.SetVec3("pointLights[1].ambient", mathgl.Vec3{0.05, 0.05, 0.05})
+		// lightingShader.SetVec3("pointLights[1].diffuse", mathgl.Vec3{0.8, 0.8, 0.8})
+		// lightingShader.SetVec3("pointLights[1].specular", mathgl.Vec3{1.0, 1.0, 1.0})
+		// lightingShader.SetFloat("pointLights[1].constant", 1.0)
+		// lightingShader.SetFloat("pointLights[1].linear", 0.09)
+		// lightingShader.SetFloat("pointLights[1].quadratic", 0.032)
+		// // point light 3
+		// lightingShader.SetVec3("pointLights[2].position", pointLightPositions[2])
+		// lightingShader.SetVec3("pointLights[2].ambient", mathgl.Vec3{0.05, 0.05, 0.05})
+		// lightingShader.SetVec3("pointLights[2].diffuse", mathgl.Vec3{0.8, 0.8, 0.8})
+		// lightingShader.SetVec3("pointLights[2].specular", mathgl.Vec3{1.0, 1.0, 1.0})
+		// lightingShader.SetFloat("pointLights[2].constant", 1.0)
+		// lightingShader.SetFloat("pointLights[2].linear", 0.09)
+		// lightingShader.SetFloat("pointLights[2].quadratic", 0.032)
+		// // point light 4
+		// lightingShader.SetVec3("pointLights[3].position", pointLightPositions[3])
+		// lightingShader.SetVec3("pointLights[3].ambient", mathgl.Vec3{0.05, 0.05, 0.05})
+		// lightingShader.SetVec3("pointLights[3].diffuse", mathgl.Vec3{0.8, 0.8, 0.8})
+		// lightingShader.SetVec3("pointLights[3].specular", mathgl.Vec3{1.0, 1.0, 1.0})
+		// lightingShader.SetFloat("pointLights[3].constant", 1.0)
+		// lightingShader.SetFloat("pointLights[3].linear", 0.09)
+		// lightingShader.SetFloat("pointLights[3].quadratic", 0.032)
+		// // spotLight
+		// lightingShader.SetVec3("spotLight.position", cameraPos)
+		// lightingShader.SetVec3("spotLight.direction", cameraFront)
+		// lightingShader.SetVec3("spotLight.ambient", mathgl.Vec3{0.0, 0.0, 0.0})
+		// lightingShader.SetVec3("spotLight.diffuse", mathgl.Vec3{1.0, 1.0, 1.0})
+		// lightingShader.SetVec3("spotLight.specular", mathgl.Vec3{1.0, 1.0, 1.0})
+		// lightingShader.SetFloat("spotLight.constant", 1.0)
+		// lightingShader.SetFloat("spotLight.linear", 0.09)
+		// lightingShader.SetFloat("spotLight.quadratic", 0.032)
+		// lightingShader.SetFloat("spotLight.cutOff", float32(math.Cos(float64(mathgl.DegToRad(12.5)))))
+		// lightingShader.SetFloat("spotLight.outerCutOff", float32(math.Cos(float64(mathgl.DegToRad(15)))))
 		view := mathgl.LookAt(
 			cameraPos.X(), cameraPos.Y(), cameraPos.Z(),
 			cameraPos.X()+cameraFront.X(), cameraPos.Y()+cameraFront.Y(), cameraPos.Z()+cameraFront.Z(),
@@ -266,45 +271,44 @@ func main() {
 		lightingShader.SetMat4("projection", projection)
 		lightingShader.SetMat4("view", view)
 
-		gl.ActiveTexture(gl.TEXTURE0)
-		gl.BindTexture(gl.TEXTURE_2D, diffuseMap)
-		gl.ActiveTexture(gl.TEXTURE1)
-		gl.BindTexture(gl.TEXTURE_2D, specularMap)
+		// for i := 0; i < 10; i++ {
+		// 	model := mathgl.Ident4()
+		// 	model = model.Mul4(mathgl.Translate3D(
+		// 		cubePositions[i].X(),
+		// 		cubePositions[i].Y(),
+		// 		cubePositions[i].Z(),
+		// 	))
+		// 	angle := float32(20.0 * i)
+		// 	model = model.Mul4(mathgl.HomogRotate3D(mathgl.DegToRad(angle), mathgl.Vec3{1.0, 0.3, 0.5}))
+		// 	lightingShader.SetMat4("model", model)
+		// 	gl.DrawArrays(gl.TRIANGLES, 0, 36)
+		// }
 
-		gl.BindVertexArray(cubeVAO)
+		model := mathgl.Ident4()
+		model = model.Mul4(mathgl.Translate3D(0.0, 0.0, 0.0))
+		model = model.Mul4(mathgl.Scale3D(1.0, 1.0, 1.0))
+		lightingShader.SetMat4("model", model)
+		ourModel.Draw(lightingShader)
 
-		for i := 0; i < 10; i++ {
-			model := mathgl.Ident4()
-			model = model.Mul4(mathgl.Translate3D(
-				cubePositions[i].X(),
-				cubePositions[i].Y(),
-				cubePositions[i].Z(),
-			))
-			angle := float32(20.0 * i)
-			model = model.Mul4(mathgl.HomogRotate3D(mathgl.DegToRad(angle), mathgl.Vec3{1.0, 0.3, 0.5}))
-			lightingShader.SetMat4("model", model)
-			gl.DrawArrays(gl.TRIANGLES, 0, 36)
-		}
+		// lightCubeShader.Use()
+		// lightCubeShader.SetMat4("projection", projection)
+		// lightCubeShader.SetMat4("view", view)
 
-		lightCubeShader.Use()
-		lightCubeShader.SetMat4("projection", projection)
-		lightCubeShader.SetMat4("view", view)
+		// for i := 0; i < 4; i++ {
+		// 	model := mathgl.Ident4()
+		// 	//translation := mathgl.Vec3{lightPos.X(), lightPos.Y(), lightPos.Z()}
+		// 	model = model.Mul4(mathgl.Translate3D(
+		// 		pointLightPositions[i].X(),
+		// 		pointLightPositions[i].Y(),
+		// 		pointLightPositions[i].Z(),
+		// 	))
+		// 	model = model.Mul4(mathgl.Scale3D(0.2, 0.2, 0.2))
+		// 	lightCubeShader.SetMat4("model", model)
+		// 	gl.DrawArrays(gl.TRIANGLES, 0, 36)
+		// }
 
-		for i := 0; i < 4; i++ {
-			model := mathgl.Ident4()
-			//translation := mathgl.Vec3{lightPos.X(), lightPos.Y(), lightPos.Z()}
-			model = model.Mul4(mathgl.Translate3D(
-				pointLightPositions[i].X(),
-				pointLightPositions[i].Y(),
-				pointLightPositions[i].Z(),
-			))
-			model = model.Mul4(mathgl.Scale3D(0.2, 0.2, 0.2))
-			lightCubeShader.SetMat4("model", model)
-			gl.DrawArrays(gl.TRIANGLES, 0, 36)
-		}
-
-		gl.BindVertexArray(lightCubeVAO)
-		gl.DrawArrays(gl.TRIANGLES, 0, 36)
+		// gl.BindVertexArray(lightCubeVAO)
+		// gl.DrawArrays(gl.TRIANGLES, 0, 36)
 
 		// gl.DrawElements(gl.TRIANGLES, 6, gl.UNSIGNED_INT, gl.PtrOffset(0))
 		// GLFW
@@ -406,17 +410,18 @@ func processInput(window *glfw.Window) {
 	}
 }
 
-func loadTexture(path string) uint32 {
+func loadTexture(filepath string) uint32 {
 	var textureID uint32
 	gl.GenTextures(1, &textureID)
 
-	file, err := os.Open(path)
+	file, err := os.Open(filepath)
 	if err != nil {
 		panic(err)
 	}
 	defer file.Close()
 
-	data, err := png.Decode(file)
+	data, _, err := image.Decode(file)
+
 	if err != nil {
 		panic(err)
 	}
@@ -445,7 +450,7 @@ func loadTexture(path string) uint32 {
 			0,
 			gl.RGBA,
 			gl.UNSIGNED_BYTE,
-			unsafe.Pointer(&rgba.Pix[0]),
+			gl.Ptr(rgba.Pix),
 		)
 		gl.GenerateMipmap(gl.TEXTURE_2D)
 	} else {
