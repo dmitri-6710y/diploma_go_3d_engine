@@ -182,7 +182,7 @@ func main() {
 	// diffuseMap := loadTexture("dog.png")
 	// specularMap := loadTexture("container.png")
 
-	ourModel := NewModel("./backpack.obj")
+	ourModel := NewModel("./backpack/backpack.obj")
 
 	for !window.ShouldClose() {
 

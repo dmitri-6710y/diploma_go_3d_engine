@@ -133,7 +133,7 @@ func (m *Model) loadMaterialTextures(
 
 		if !skip {
 			texture := Texture{
-				ID:   loadTexture(info.Path),
+				ID:   loadTexture(m.directory + string(filepath.Separator) + filepath.Base(info.Path)),
 				Type: typeName,
 				Path: info.Path,
 			}
