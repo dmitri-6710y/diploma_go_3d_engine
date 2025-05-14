@@ -31,6 +31,8 @@ func NewMesh(
 	vertices []Vertex,
 	indices []uint32,
 	textures []Texture,
+	diffuseColor mathgl.Vec3,
+	specularColor mathgl.Vec3,
 ) *Mesh {
 	mesh := Mesh{
 		Vertices: vertices,
@@ -62,11 +64,13 @@ func (m *Mesh) Draw(shader *Shader) {
 		shader.SetFloat(string("material."+name+number), float32(i))
 		gl.BindTexture(gl.TEXTURE_2D, m.Textures[i].ID)
 	}
+	shader.SetFloat(string("material.shininess"), 32)
 	gl.ActiveTexture(gl.TEXTURE0)
 
 	gl.BindVertexArray(m.vao)
 	gl.DrawElements(gl.TRIANGLES, int32(len(m.Indices)), gl.UNSIGNED_INT, gl.PtrOffset(0))
 	gl.BindVertexArray(0)
+	gl.ActiveTexture(gl.TEXTURE0)
 }
 
 func (m *Mesh) setup() {

@@ -97,6 +97,14 @@ func (m *Model) processMesh(mesh *asig.Mesh, scene *asig.Scene) Mesh {
 	}
 
 	material := scene.Materials[mesh.MaterialIndex]
+
+	// materal properties
+	// ------------------
+	// for i := 0; i < len(material.Properties); i++ {
+	// 	fmt.Println("Semantic: " + fmt.Sprint(material.Properties[i].Semantic))
+	// 	fmt.Println("TypeInfo: " + fmt.Sprint(material.Properties[i].TypeInfo))
+	// }
+
 	diffuseMaps := m.loadMaterialTextures(
 		material,
 		asig.TextureTypeDiffuse,
@@ -110,7 +118,7 @@ func (m *Model) processMesh(mesh *asig.Mesh, scene *asig.Scene) Mesh {
 	)
 	textures = append(textures, specularMaps...)
 
-	return *NewMesh(vertices, indices, textures)
+	return *NewMesh(vertices, indices, textures, mathgl.Vec3{0, 0, 0}, mathgl.Vec3{0, 0, 0})
 }
 
 func (m *Model) loadMaterialTextures(
@@ -122,6 +130,7 @@ func (m *Model) loadMaterialTextures(
 	var textures []Texture
 	for i := 0; i < asig.GetMaterialTextureCount(mat, textureType); i++ {
 		info, _ := asig.GetMaterialTexture(mat, textureType, uint(i))
+
 		skip := false
 		for j := 0; j < len(m.textures_loaded); j++ {
 			if m.textures_loaded[j].Path == info.Path {
@@ -130,10 +139,10 @@ func (m *Model) loadMaterialTextures(
 				break
 			}
 		}
-
 		if !skip {
+
 			texture := Texture{
-				ID:   loadTexture(m.directory + string(filepath.Separator) + filepath.Base(info.Path)),
+				ID:   loadTexture(filepath.Join(m.directory, info.Path)),
 				Type: typeName,
 				Path: info.Path,
 			}
