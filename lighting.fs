@@ -44,10 +44,10 @@ struct SpotLight {
     float outerCutOff;
 };
 
-#define MAX_LIGHTS 200
+#define MAX_LIGHTS 50
 
-in vec3 FragPos;  
-in vec3 Normal;  
+in vec3 FragPos;
+in vec3 Normal;
 in vec2 TexCoords;  
   
 uniform vec3 viewPos;
