@@ -442,8 +442,7 @@ func loadTexture(filepath string) uint32 {
 	case ".jpg", "jpeg":
 		data, err = jpeg.Decode(file)
 	case ".tga":
-		// Используйте свой TGA декодер, если необходимо
-		data, err = tga.Decode(file) // или замените на вызов TGA декодера
+		data, err = tga.Decode(file)
 	default:
 		data, _, err = image.Decode(file)
 	}
